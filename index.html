@@ -1087,18 +1087,19 @@
             }
         }
 
+        let pendingImport = null;   // { byCategory: Map(category -> athletes), fileName }
+
         function previewImport(data, fileName) {
             if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error("Formato non valido");
 
-            const imported = new Map();
-            const duplicates = [];
+            const byCategory = new Map();
             for (const [categoryName, athletes] of Object.entries(data)) {
                 if (!Array.isArray(athletes)) continue;
+                const list = [];
                 athletes.forEach(a => {
                     const bib = parseInt(a.pettorale);
                     if (isNaN(bib) || !/^\d{1,2}:\d{2}:\d{2}$/.test(a.ora_partenza || '')) return;
-                    if (imported.has(bib)) duplicates.push(bib);
-                    imported.set(bib, {
+                    const athlete = {
                         pettorale: bib,
                         cognome: a.cognome || '',
                         nome: a.nome || '',
@@ -1106,46 +1107,81 @@
                         ora_partenza: a.ora_partenza.padStart(8, '0'),
                         categoria: categoryName,
                         laps: []
-                    });
+                    };
+                    const i = list.findIndex(x => x.pettorale === bib);
+                    if (i === -1) list.push(athlete); else list[i] = athlete;
                 });
+                if (list.length) byCategory.set(categoryName, list);
             }
 
-            if (imported.size === 0) {
+            if (byCategory.size === 0) {
                 showFeedback("Nessun atleta trovato nel file", false);
                 return;
             }
 
-            const counts = {};
-            imported.forEach(a => counts[a.categoria] = (counts[a.categoria] || 0) + 1);
-            const lapsCount = allPassages().length;
+            // Some PDFs hold several races reusing the same bibs: preselect categories without clashes
+            const used = new Set();
+            const selected = new Set();
+            byCategory.forEach((list, cat) => {
+                if (list.some(a => used.has(a.pettorale))) return;
+                selected.add(cat);
+                list.forEach(a => used.add(a.pettorale));
+            });
+            pendingImport = { byCategory, fileName };
 
-            let html = `<b>${esc(fileName)}</b>: ${imported.size} atleti in ${Object.keys(counts).length} categorie<ul>` +
-                Object.entries(counts).map(([c, n]) => `<li>${esc(c)}: ${n}</li>`).join('') + `</ul>`;
-            if (duplicates.length) html += `<div class="warn">Pettorali duplicati (tenuto l'ultimo): ${duplicates.join(', ')}</div>`;
+            const total = Array.from(byCategory.values()).reduce((n, l) => n + l.length, 0);
+            const lapsCount = allPassages().length;
+            let html = `<b>${esc(fileName)}</b>: ${total} atleti in ${byCategory.size} categorie` +
+                Array.from(byCategory.entries()).map(([c, l], i) =>
+                    `<label class="check-row" style="margin-top: 0.4rem;"><input type="checkbox" class="import-cat" data-index="${i}" ${selected.has(c) ? 'checked' : ''} onchange="updateImportSelection()"> ${esc(c)} (${l.length})</label>`).join('');
+            if (selected.size < byCategory.size) html += `<div class="warn">Il PDF contiene più gare con gli stessi pettorali: se ne importa una alla volta. È selezionata la prima, per l'altra cambia le spunte.</div>`;
+            html += `<div id="importWarn" class="warn"></div>`;
             if (athletesMap.size) html += `<div class="warn">Sostituisce la start list attuale (${athletesMap.size} atleti)` + (lapsCount ? ` e cancella ${lapsCount} passaggi registrati.` : '.') + `</div>`;
             if (settings.globalDelaySec || Object.keys(settings.categoryDelaySec).length) html += `<div class="warn">I ritardi impostati verranno azzerati.</div>`;
             html += `<div style="margin-top: 0.5rem;">Controlla nella Start List che i dati siano corretti.</div>`;
 
-            showConfirmModal({
-                title: "Importa StartList",
-                html,
-                confirmLabel: "Importa",
-                danger: false,
-                onConfirm: () => {
-                    athletesMap = imported;
-                    settings.globalDelaySec = 0;
-                    settings.categoryDelaySec = {};
-                    settings.followByCategory = {};
-                    settings.gapBaseByCategory = {};
-                    document.getElementById('globalDelay').value = formatDelay(0);
-                    activeCategory = null;
-                    saveData();
-                    saveSettings();
-                    extractCategories();
-                    switchView('startlist');
-                    showFeedback("StartList importata con successo!", true);
-                }
-            });
+            showConfirmModal({ title: "Importa StartList", html, confirmLabel: "Importa", danger: false, onConfirm: applyImport });
+            updateImportSelection();
+        }
+
+        function selectedImportCategories() {
+            const cats = Array.from(pendingImport.byCategory.keys());
+            return Array.from(document.querySelectorAll('#confirmBody .import-cat')).filter(cb => cb.checked).map(cb => cats[+cb.dataset.index]);
+        }
+
+        function updateImportSelection() {
+            const cats = selectedImportCategories();
+            const seen = new Map();
+            const clashes = new Set();
+            cats.forEach(c => pendingImport.byCategory.get(c).forEach(a => {
+                if (seen.has(a.pettorale)) clashes.add(a.pettorale);
+                seen.set(a.pettorale, c);
+            }));
+            const warn = document.getElementById('importWarn');
+            const btn = document.getElementById('confirmBtn');
+            const sorted = [...clashes].sort((a, b) => a - b);
+            warn.innerText = !cats.length ? "Seleziona almeno una categoria"
+                : clashes.size ? `Pettorali ripetuti tra le categorie scelte (${sorted.slice(0, 8).join(', ')}${clashes.size > 8 ? '…' : ''}): sono gare diverse, importale separatamente.` : '';
+            btn.disabled = !cats.length || clashes.size > 0;
+            btn.innerText = `Importa ${seen.size} atleti`;
+        }
+
+        function applyImport() {
+            const imported = new Map();
+            selectedImportCategories().forEach(c => pendingImport.byCategory.get(c).forEach(a => imported.set(a.pettorale, a)));
+            pendingImport = null;
+            athletesMap = imported;
+            settings.globalDelaySec = 0;
+            settings.categoryDelaySec = {};
+            settings.followByCategory = {};
+            settings.gapBaseByCategory = {};
+            document.getElementById('globalDelay').value = formatDelay(0);
+            activeCategory = null;
+            saveData();
+            saveSettings();
+            extractCategories();
+            switchView('startlist');
+            showFeedback("StartList importata con successo!", true);
         }
 
         function loadPdfJs() {
@@ -1184,11 +1220,13 @@
                     let line = '';
                     let lastEnd = null;
                     for (const item of row.items) {
-                        if (lastEnd !== null && item.x - lastEnd > 1) line += ' ';
+                        // Wide gaps separate table columns: kept as tabs for column-based formats
+                        if (lastEnd !== null && item.x - lastEnd > 8) line += '\t';
+                        else if (lastEnd !== null && item.x - lastEnd > 1) line += ' ';
                         line += item.str;
                         lastEnd = item.x + item.width;
                     }
-                    lines.push(line.replace(/\s+/g, ' ').trim());
+                    lines.push(line.replace(/ +/g, ' ').replace(/ *\t[\t ]*/g, '\t').trim());
                 }
             }
             return lines;
@@ -1208,6 +1246,12 @@
             const reTeam = /^\s*(\d{1,3})\s+([A-ZÀ-Þ][A-ZÀ-Þ0-9'’ .\-]*?)\s+([A-Z]{2,3})(?:\s+\.+)?\s*$/;
             const reMember = /^\s*\d{5,7}\s+/;
             const toClock = m => `${m[1].padStart(2, '0')}:${m[2]}:${m[3] || '00'}`;
+            // FISI row whose name is all uppercase (no first name recognisable): whole name goes to the surname
+            const reUpperRow = /^\s*(\d{1,4})\s+\d{4,7}\s+([A-ZÀ-Þ'’][A-ZÀ-Þ'’\- ]*?)\s+(?:\d+\.\d+\s+)?(19[3-9]\d|20[0-3]\d)\b/;
+            // IBU start lists: "Bib | Team | Name | Surname | Gender | Start time" columns
+            const reIbuHeader = /\bBib\b.*\bName\b.*\bSurname\b/i;
+            const capitalize = str => str.toLowerCase().replace(/(^|[\s'’-])(\S)/g, (m, sep, c) => sep + c.toUpperCase());
+            let ibuMode = false;
 
             const result = {};
             let currentCategory = "Categoria Generale";
@@ -1215,6 +1259,9 @@
             let headerStart = null;
             let lastTeam = null;
             const add = athlete => {
+                // Column tabs may fall inside multi-word names
+                athlete.cognome = athlete.cognome.replace(/\s+/g, ' ').trim();
+                athlete.nome = athlete.nome.replace(/\s+/g, ' ').trim();
                 if (!result[currentCategory]) result[currentCategory] = [];
                 if (result[currentCategory].some(a => a.pettorale === athlete.pettorale)) return false;
                 result[currentCategory].push(athlete);
@@ -1225,6 +1272,23 @@
                 if (!line) continue;
                 const header = line.match(reHeaderStart);
                 if (header) { headerStart = toClock(header); continue; }
+                if (reIbuHeader.test(line)) { ibuMode = true; continue; }
+                if (ibuMode) {
+                    const cells = line.split('\t').map(c => c.trim());
+                    const time = cells.length >= 6 && cells[cells.length - 1].match(/^(\d{1,2}):(\d{2}):(\d{2})$/);
+                    const gender = cells[cells.length - 2];
+                    if (time && /^\d{1,4}$/.test(cells[0]) && /^[MF]$/i.test(gender)) {
+                        currentCategory = /^F$/i.test(gender) ? 'FEMMINILE' : 'MASCHILE';
+                        add({
+                            pettorale: parseInt(cells[0]),
+                            cognome: cells[cells.length - 3].toUpperCase(),
+                            nome: capitalize(cells[cells.length - 4]),
+                            anno_nascita: 0,
+                            ora_partenza: toClock(time)
+                        });
+                    }
+                    continue;
+                }
 
                 const bibMatch = line.match(reBib);
                 if (!bibMatch && !reMember.test(line)) {
@@ -1240,7 +1304,7 @@
 
                 if (reMember.test(line)) {
                     const member = line.match(reName);
-                    if (lastTeam && member) lastTeam.members.push(member[1].trim());
+                    if (lastTeam && member) lastTeam.members.push(member[1].replace(/\s+/g, ' ').trim());
                     continue;
                 }
 
@@ -1259,6 +1323,16 @@
                             anno_nascita: parseInt(yearMatch[1]),
                             ora_partenza: toClock(timeMatch)
                         });
+                        continue;
+                    }
+                }
+
+                const upper = line.match(reUpperRow);
+                if (upper) {
+                    const timeMatch = line.slice(upper.index + upper[0].length).match(reTime);
+                    if (timeMatch) {
+                        lastTeam = null;
+                        add({ pettorale: parseInt(upper[1]), cognome: upper[2].trim(), nome: '', anno_nascita: parseInt(upper[3]), ora_partenza: toClock(timeMatch) });
                         continue;
                     }
                 }
@@ -1609,6 +1683,7 @@
             document.getElementById('confirmBody').innerHTML = html;
             const btn = document.getElementById('confirmBtn');
             btn.innerText = confirmLabel;
+            btn.disabled = false;
             btn.className = `btn ${danger ? 'btn-danger' : 'btn-primary'}`;
             bibInput.blur();
             document.getElementById('confirmModal').classList.add('active');
