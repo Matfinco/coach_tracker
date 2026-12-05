@@ -551,7 +551,7 @@
         // FISI 2026/27 age classes: fondo art. 4.1.1, biathlon art. 6.1.2 (maxAge = age reached in the season's second year)
         const FISI_CATEGORIES = {
             fondo: [
-                { name: 'U8', maxAge: 8 }, { name: 'U10', maxAge: 10 }, { name: 'U12', maxAge: 12 },
+                { name: 'U8 Super Baby', maxAge: 8 }, { name: 'U10 Baby', maxAge: 10 }, { name: 'U12 Cuccioli', maxAge: 12 },
                 { name: 'U14 Ragazzi', maxAge: 14 }, { name: 'U16 Allievi', maxAge: 16 }, { name: 'U18 Aspiranti', maxAge: 18 },
                 { name: 'U20 Juniores', maxAge: 20 }, { name: 'U23', maxAge: 23 }, { name: 'Seniores', maxAge: Infinity }
             ],
@@ -1194,45 +1194,87 @@
             return lines;
         }
 
-        // Port of the Telegram bot parser (pdfToJson_chronometer.py) for FISI start lists
+        // Port of the Telegram bot parser (pdfToJson_chronometer.py) for FISI start lists, plus relays
         function parseStartListLines(lines) {
             const reBib = /^\s*(\d{1,4})\s/;
             const reName = /([A-ZÀ-ÖØ-Þ'’]{2,}(?:\s+[A-ZÀ-ÖØ-Þ'’]{2,})*)\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’]+)*)/;
             const reYear = /\b(19[3-9]\d|20[0-3]\d)\b/;
             const reTime = /(\d{1,2})[:.](\d{2})[':.’](\d{2})/;
-            const reCategory = /\b(MASCHIL|FEMMINIL|GIOVANI|SENIOR|ALLIEVI|RAGAZZI|CUCCIOLI|BABY|MASTER|ASPIRANTI|JUNIOR|UNDER)/i;
+            const reCategory = /\b(MASCHIL|FEMMINIL|MASCHI|FEMM|GIOVANI|SENIOR|ALLIEVI|RAGAZZI|CUCCIOLI|BABY|MASTER|ASPIRANTI|JUNIOR|UNDER|U\d{1,2})/i;
+            // Start time written in a category or header line: "10:15", "h9:00", "ore 9.30", "09:00:00"
+            const reLooseTime = /(?:^|\s|h)(\d{1,2})[:.](\d{2})(?:[:.'](\d{2}))?(?=\s|$|[^\d,.])/;
+            const reHeaderStart = /(?:ORA DI PARTENZA|START OF RACE)\s*:?\s*(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?/i;
+            // Relay: team row "1 TRENTINO AM A TN ....." and member rows "69225 CARRARA Gabriele 10 ....."
+            const reTeam = /^\s*(\d{1,3})\s+([A-ZÀ-Þ][A-ZÀ-Þ0-9'’ .\-]*?)\s+([A-Z]{2,3})(?:\s+\.+)?\s*$/;
+            const reMember = /^\s*\d{5,7}\s+/;
+            const toClock = m => `${m[1].padStart(2, '0')}:${m[2]}:${m[3] || '00'}`;
 
             const result = {};
             let currentCategory = "Categoria Generale";
+            let categoryStart = null;
+            let headerStart = null;
+            let lastTeam = null;
+            const add = athlete => {
+                if (!result[currentCategory]) result[currentCategory] = [];
+                if (result[currentCategory].some(a => a.pettorale === athlete.pettorale)) return false;
+                result[currentCategory].push(athlete);
+                return true;
+            };
 
             for (const line of lines) {
                 if (!line) continue;
-                const bibMatch = line.match(reBib);
+                const header = line.match(reHeaderStart);
+                if (header) { headerStart = toClock(header); continue; }
 
-                if (!bibMatch) {
-                    if (reCategory.test(line)) currentCategory = line;
+                const bibMatch = line.match(reBib);
+                if (!bibMatch && !reMember.test(line)) {
+                    if (reCategory.test(line)) {
+                        // "Partenza ore 9.30" (sometimes split as "Part enza") is dropped from the label, the time is kept
+                        const t = line.match(reLooseTime);
+                        categoryStart = t ? toClock(t) : null;
+                        currentCategory = line.replace(/\s*P\s?a\s?r\s?t\s?e\s?n\s?z\s?a\s+ore\s+\d{1,2}[.:]\d{2}\s*/i, ' ').replace(/\s+/g, ' ').trim();
+                        lastTeam = null;
+                    }
+                    continue;
+                }
+
+                if (reMember.test(line)) {
+                    const member = line.match(reName);
+                    if (lastTeam && member) lastTeam.members.push(member[1].trim());
                     continue;
                 }
 
                 const nameMatch = line.match(reName);
-                if (!nameMatch) continue;
-                // Year and time are searched after the name to skip codes and points
-                const rest = line.slice(nameMatch.index + nameMatch[0].length);
-                const yearMatch = rest.match(reYear);
-                const timeMatch = rest.match(reTime);
-                if (!yearMatch || !timeMatch) continue;
+                if (nameMatch) {
+                    // Year and time are searched after the name to skip codes and points
+                    const rest = line.slice(nameMatch.index + nameMatch[0].length);
+                    const yearMatch = rest.match(reYear);
+                    const timeMatch = rest.match(reTime);
+                    if (yearMatch && timeMatch) {
+                        lastTeam = null;
+                        add({
+                            pettorale: parseInt(bibMatch[1]),
+                            cognome: nameMatch[1].trim(),
+                            nome: nameMatch[2].trim(),
+                            anno_nascita: parseInt(yearMatch[1]),
+                            ora_partenza: toClock(timeMatch)
+                        });
+                        continue;
+                    }
+                }
 
-                const bib = parseInt(bibMatch[1]);
-                if (!result[currentCategory]) result[currentCategory] = [];
-                if (result[currentCategory].some(a => a.pettorale === bib)) continue;
-                result[currentCategory].push({
-                    pettorale: bib,
-                    cognome: nameMatch[1].trim(),
-                    nome: nameMatch[2].trim(),
-                    anno_nascita: parseInt(yearMatch[1]),
-                    ora_partenza: `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}:${timeMatch[3]}`
-                });
+                const team = line.match(reTeam);
+                const teamStart = categoryStart || headerStart;
+                if (team && teamStart) {
+                    const athlete = { pettorale: parseInt(team[1]), cognome: team[2].trim(), nome: '', anno_nascita: 0, ora_partenza: teamStart, members: [] };
+                    lastTeam = add(athlete) ? athlete : null;
+                }
             }
+
+            // Relay teams: members listed in the first-name field
+            Object.values(result).forEach(list => list.forEach(a => {
+                if (a.members) { a.nome = a.members.join(', '); delete a.members; }
+            }));
             return result;
         }
 
