@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Coach Tracker - Live Ranking</title>
     <meta name="theme-color" content="#1e293b">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,346 +12,339 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" href="icon-192.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <script>
+        // Theme before first paint to avoid a flash
+        if (localStorage.getItem('coachTracker_theme') === 'light') document.documentElement.dataset.theme = 'light';
+    </script>
     <style>
-        /* Variabili Tema (Stile Slate/Orange) */
+        /* Theme: dark by default, light for bright sunlight */
         :root {
-            --bg-base: #0f172a;
-            --bg-surface: #1e293b;
-            --bg-surface-light: #334155;
+            --bg-base: #0b1120;
+            --bg-surface: #172033;
+            --bg-surface-light: #263248;
+            --input-bg: #0b1120;
             --text-main: #e2e8f0;
+            --text-strong: #ffffff;
             --text-muted: #94a3b8;
-            --accent: #ea580c;
-            --accent-hover: #c2410c;
-            --border-color: #334155;
+            --accent: #f97316;
+            --accent-hover: #ea580c;
+            --accent-soft: rgba(249, 115, 22, 0.15);
+            --border-color: #2c3a52;
+            --row-line: rgba(148, 163, 184, 0.12);
             --success: #22c55e;
             --danger: #ef4444;
+            --danger-soft: rgba(239, 68, 68, 0.12);
+            --leader-time: #fbbf24;
+            --ref: #38bdf8;
+            --ref-soft: rgba(56, 189, 248, 0.1);
+            --nav-h: 60px;
+            color-scheme: dark;
+        }
+        [data-theme="light"] {
+            --bg-base: #ffffff;
+            --bg-surface: #f1f5f9;
+            --bg-surface-light: #e2e8f0;
+            --input-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-strong: #000000;
+            --text-muted: #475569;
+            --accent: #c2410c;
+            --accent-hover: #9a3412;
+            --accent-soft: rgba(194, 65, 12, 0.12);
+            --border-color: #cbd5e1;
+            --row-line: rgba(15, 23, 42, 0.1);
+            --success: #15803d;
+            --danger: #b91c1c;
+            --danger-soft: rgba(185, 28, 28, 0.08);
+            --leader-time: #b45309;
+            --ref: #0369a1;
+            --ref-soft: rgba(3, 105, 161, 0.08);
+            color-scheme: light;
         }
 
-        /* Reset e Base */
         * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { -webkit-text-size-adjust: 100%; }
         body {
             font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: var(--bg-base);
+            background: var(--bg-base);
             color: var(--text-main);
-            display: flex;
-            flex-direction: column;
             min-height: 100dvh;
             overflow-x: hidden;
+            padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+            -webkit-tap-highlight-color: transparent;
         }
-        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+        body.kbd { padding-bottom: 0; }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
         .hidden { display: none !important; }
-
-        /* Layout */
-        .container { max-width: 1000px; margin: 0 auto; width: 100%; padding: 0 1rem; }
-        header { background: var(--bg-surface); border-bottom: 1px solid var(--border-color); padding: 1rem 0; flex-shrink: 0; }
-        .header-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
-        .controls { display: flex; gap: 0.75rem; align-items: center; width: 100%; justify-content: space-between; flex-wrap: wrap; }
-        @media (min-width: 768px) { .controls { width: auto; justify-content: flex-end; } }
-
-        /* Componenti Header */
-        h1 { font-size: 1.5rem; color: var(--accent); }
-        h1 span { color: white; }
+        .container { max-width: 900px; margin: 0 auto; width: 100%; padding: 0 0.75rem; }
         .subtitle { font-size: 0.75rem; color: var(--text-muted); }
 
-        .offset-box { background: var(--bg-base); border: 1px solid var(--border-color); border-radius: 4px; padding: 4px; display: flex; flex-direction: column; align-items: center; }
-        .offset-box label { font-size: 0.6rem; color: var(--text-muted); white-space: nowrap; }
-        .offset-box input { background: transparent; border: none; color: white; text-align: center; font-size: 0.9rem; width: 64px; outline: none; }
-
-        .btn { padding: 0.5rem 1rem; border-radius: 6px; font-weight: bold; border: none; cursor: pointer; transition: background 0.2s; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem;}
+        /* Buttons */
+        .btn { padding: 0.6rem 1rem; border-radius: 8px; font-weight: 700; border: none; cursor: pointer; font-size: 0.95rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; font-family: inherit; }
         .btn-secondary { background: var(--bg-surface-light); color: var(--text-main); border: 1px solid var(--border-color); }
-        .btn-secondary:active { background: #475569; }
-        .btn-primary { background: var(--accent); color: white; }
+        .btn-primary { background: var(--accent); color: #fff; }
         .btn-primary:active { background: var(--accent-hover); transform: scale(0.98); }
-        .btn-danger { background: var(--danger); color: white; }
-        .btn-ghost-danger { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
-        .btn-icon-only { padding: 0.5rem 0.75rem; }
-        .btn-xs { padding: 3px 10px; font-size: 0.8rem; border-radius: 4px; }
-        .btn:disabled { opacity: 0.5; cursor: wait; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-ghost-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
+        .btn-xs { padding: 4px 10px; font-size: 0.85rem; border-radius: 6px; min-height: 30px; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .icon { width: 16px; height: 16px; }
+        .icon-btn { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); border-radius: 6px; padding: 5px 9px; cursor: pointer; font-size: 0.85rem; margin-left: 4px; }
+        .icon-btn:active { background: var(--bg-surface-light); }
 
-        /* Area Inserimento Gara */
-        .input-section { position: sticky; top: 0; background: var(--bg-surface); border-bottom: 1px solid var(--border-color); padding: 1rem 0 0.5rem 0; z-index: 50; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3); }
-        .input-form { display: flex; gap: 0.5rem; width: 100%; }
+        /* Sticky top: bib entry, status line, categories and clock */
+        .topbar { position: sticky; top: 0; z-index: 50; background: var(--bg-surface); border-bottom: 1px solid var(--border-color); padding: calc(0.5rem + env(safe-area-inset-top)) 0 0 0; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); }
+        .input-form { display: flex; gap: 0.5rem; }
+        .bib-input { flex: 1; min-width: 0; background: var(--input-bg); border: 2px solid var(--accent); border-radius: 10px; padding: 0.55rem 0.75rem; font-size: 1.6rem; font-weight: 800; text-align: center; color: var(--text-strong); outline: none; -moz-appearance: textfield; }
+        .bib-input::-webkit-outer-spin-button, .bib-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .bib-input:focus { box-shadow: 0 0 0 3px var(--accent-soft); }
+        .bib-input::placeholder { color: var(--text-muted); opacity: 0.6; font-size: 1.05rem; font-weight: 600; }
+        .btn-submit { flex-shrink: 0; padding: 0 1.1rem; font-size: 1.05rem; border-radius: 10px; letter-spacing: 0.02em; }
 
-        .bib-input { flex-grow: 1; min-width: 0; background: var(--bg-base); border: 2px solid var(--accent); border-radius: 8px; padding: 0.75rem; font-size: 1.5rem; font-weight: bold; text-align: center; color: white; outline: none; transition: box-shadow 0.2s; }
-        .bib-input:focus { box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.3); }
-        .bib-input::placeholder { color: var(--bg-surface-light); font-size: 1rem; }
-
-        .btn-submit { flex-shrink: 0; padding: 0 1rem; font-size: 1rem; border-radius: 8px; }
-
-        @media (min-width: 768px) {
-            .bib-input { padding: 1rem; font-size: 2rem; }
-            .bib-input::placeholder { font-size: 1.2rem; }
-            .btn-submit { padding: 0 2rem; font-size: 1.2rem; }
-        }
-
-        #livePreview { height: 22px; text-align: center; margin-top: 6px; font-size: 1.1rem; font-weight: bold; letter-spacing: 0.02em; }
-        #feedbackMsg { height: 18px; text-align: center; margin-top: 4px; font-size: 0.8rem; font-weight: bold; opacity: 0; transition: opacity 0.3s; }
-
-        /* Ultimo passaggio (annulla / correggi) */
-        .last-entry { min-height: 30px; display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 4px; font-size: 0.85rem; color: var(--text-muted); }
+        .status-line { position: relative; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; }
+        #livePreview { display: none; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+        .status-line.typing #livePreview { display: block; }
+        .status-line.typing #lastEntry { display: none; }
+        .last-entry { display: flex; align-items: center; justify-content: center; gap: 0.4rem; color: var(--text-muted); min-width: 0; max-width: 100%; }
         .last-entry-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
         .last-entry b { color: var(--text-main); }
-
-        /* Main, viste e Tabs */
-        main { flex-grow: 1; padding: 1rem 0 3rem 0; }
-        .view-switch { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
-        .view-btn { flex: 1; padding: 0.6rem 0.25rem; background: var(--bg-surface); color: var(--text-muted); border: 1px solid var(--border-color); border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.85rem; }
-        .view-btn.active { background: var(--bg-surface-light); color: white; border-color: var(--accent); }
-
-        .tabs { display: flex; gap: 0.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
-        .tab { padding: 0.5rem 1rem; background: var(--bg-surface); color: var(--text-muted); border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer; font-size: 0.875rem; font-weight: bold; }
-        .tab.active { background: var(--accent); color: white; border-color: var(--accent); }
-
-        /* Classifica & Lap Selector */
-        .ranking-header { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px 8px 0 0; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; gap: 0.75rem; flex-wrap: wrap; }
-        .ranking-header h2 { font-size: 1.1rem; color: var(--text-main); }
-
-        .lap-badge-container { display: flex; align-items: center; background: var(--bg-surface-light); border-radius: 6px; overflow: hidden; margin-left: 0.5rem; }
-        .lap-nav-btn { background: transparent; border: none; color: white; cursor: pointer; font-weight: bold; padding: 4px 10px; transition: background 0.2s, opacity 0.2s; font-size: 1rem; }
-        .lap-nav-btn:hover:not(:disabled) { background: rgba(255,255,255,0.1); }
-        .lap-nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-        .lap-display-text { padding: 4px 8px; color: white; font-weight: bold; min-width: 30px; text-align: center; border-left: 1px solid var(--border-color); border-right: 1px solid var(--border-color); }
-
-        .delay-badge { background: rgba(234, 88, 12, 0.15); color: #fdba74; border: 1px solid rgba(234, 88, 12, 0.4); border-radius: 4px; padding: 2px 6px; font-size: 0.75rem; margin-left: 0.5rem; white-space: nowrap; }
-        .header-tools { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-        .text-input { background: var(--bg-base); border: 1px solid var(--border-color); color: white; padding: 0.4rem 0.6rem; border-radius: 4px; outline: none; font-family: inherit; font-size: 0.9rem; }
-        .text-input:focus { border-color: var(--accent); }
-        .delay-input { width: 72px; text-align: center; }
-
-        .table-container { background: var(--bg-base); border: 1px solid var(--border-color); border-top: none; border-radius: 0 0 8px 8px; overflow-x: auto; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
-        table { width: 100%; border-collapse: collapse; min-width: 600px; text-align: left; }
-        th { background: rgba(30, 41, 59, 0.5); color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; padding: 0.75rem; border-bottom: 1px solid var(--border-color); font-weight: 600; }
-        td { padding: 0.75rem; border-bottom: 1px solid rgba(51, 65, 85, 0.5); }
-        tr:hover td { background: rgba(30, 41, 59, 0.3); }
-
-        .row-leader { background: rgba(154, 52, 18, 0.1); border-left: 4px solid var(--accent); }
-        .row-leader td { border-bottom-color: rgba(234, 88, 12, 0.2); }
-        .text-center { text-align: center; }
-        .text-right { text-align: right; }
-        .pos { font-weight: bold; color: var(--text-muted); }
-        .row-leader .pos { color: var(--accent); }
-        .bib-badge { background: #020617; border: 1px solid var(--border-color); padding: 2px 6px; border-radius: 4px; font-size: 0.875rem; }
-        .name-last { font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; }
-        .name-first { text-transform: capitalize; color: var(--text-muted); font-weight: normal; }
-        .start-time { font-size: 0.65rem; color: var(--text-muted); display: block; margin-top: 2px; }
-        .old-time { text-decoration: line-through; color: var(--text-muted); font-size: 0.7rem; display: block; }
-        .time-net { font-size: 1.1rem; color: var(--text-main); }
-        .row-leader .time-net { color: #fba918; font-weight: bold; }
-        .gap { font-weight: 600; color: var(--text-main); }
-        .row-leader .gap { color: var(--text-muted); font-weight: normal; }
-        .trend-up { color: var(--success); font-weight: bold; display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
-        .trend-down { color: var(--danger); font-weight: bold; display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
-        .trend-flat { color: var(--text-muted); display: flex; justify-content: flex-end; }
-        .icon { width: 16px; height: 16px; }
-        .row-actions { white-space: nowrap; text-align: right; }
-        .icon-btn { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 0.85rem; margin-left: 4px; }
-        .icon-btn:active { background: var(--bg-surface-light); }
-        .empty-row { padding: 2rem; color: var(--text-muted); text-align: center; }
-
-        /* Animazioni Flash */
-        @keyframes flashOk { 0% { background: var(--success); color: white; } 100% { background: transparent; } }
-        @keyframes flashKo { 0% { background: var(--danger); color: white; } 100% { background: transparent; } }
-        .flash-ok { animation: flashOk 0.4s ease-out; }
-        .flash-ko { animation: flashKo 0.4s ease-out; }
+        #feedbackMsg { position: absolute; inset: 2px 0; display: flex; align-items: center; justify-content: center; background: var(--bg-surface); font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 0.25s; text-align: center; }
         .msg-ok { color: var(--success); opacity: 1 !important; }
         .msg-ko { color: var(--danger); opacity: 1 !important; }
 
-        /* Modals */
-        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: center; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.2s; padding: 1rem; }
-        .modal-overlay.active { opacity: 1; pointer-events: auto; }
-        .modal-content { background: var(--bg-surface); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border-color); max-width: 420px; width: 100%; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5); transform: translateY(20px); transition: transform 0.2s; max-height: 90vh; overflow-y: auto; }
-        .modal-overlay.active .modal-content { transform: translateY(0); }
-        .modal-title { color: white; font-size: 1.25rem; font-weight: bold; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;}
-        .modal-body { color: var(--text-muted); font-size: 0.9rem; line-height: 1.4; }
-        .modal-body ul { margin: 0.5rem 0 0.5rem 1.25rem; }
-        .modal-body .warn { color: #fca5a5; margin-top: 0.5rem; }
+        .cat-bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.15rem 0 0.5rem 0; }
+        .tabs { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; scroll-snap-type: x proximity; }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tab { flex-shrink: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.4rem 0.75rem; background: var(--bg-base); color: var(--text-muted); border: 1px solid var(--border-color); border-radius: 999px; cursor: pointer; font-size: 0.82rem; font-weight: 700; scroll-snap-align: start; font-family: inherit; }
+        .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .clock { flex-shrink: 0; font-size: 0.95rem; font-weight: 700; color: var(--text-strong); background: var(--bg-base); border: 1px solid var(--border-color); border-radius: 6px; padding: 0.3rem 0.5rem; cursor: pointer; }
+        .clock small { color: var(--accent); font-size: 0.7rem; margin-left: 2px; }
 
-        /* Form inserimento manuale */
-        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.5rem; align-items: end; }
-        .form-group { display: flex; flex-direction: column; gap: 0.25rem; }
-        .form-group.full-width { grid-column: span 2; }
-        .form-group label { font-size: 0.75rem; color: var(--text-muted); font-weight: bold; }
-        .form-group input { background: var(--bg-base); border: 1px solid var(--border-color); color: white; padding: 0.5rem; border-radius: 4px; outline: none; font-family: inherit; }
-        .form-group input:focus { border-color: var(--accent); }
-        .modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem; }
-        .modal-actions .spacer { flex-grow: 1; }
-        .form-grid > * { min-width: 0; }
-        .form-group input, .form-group select { width: 100%; min-width: 0; }
-        .form-group select { background: var(--bg-base); border: 1px solid var(--border-color); color: white; padding: 0.5rem; border-radius: 4px; outline: none; font-family: inherit; }
+        /* Views */
+        main { padding: 0.6rem 0 1.5rem 0; }
+        .toolbar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem; min-height: 36px; }
+        .toolbar .grow { flex: 1; min-width: 0; }
+        .toolbar h2 { font-size: 0.95rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .lap-badge-container { display: flex; align-items: center; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+        .lap-label { padding: 0 0.25rem 0 0.6rem; font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; }
+        .lap-nav-btn { background: transparent; border: none; color: var(--text-strong); cursor: pointer; font-weight: 800; padding: 6px 14px; font-size: 1.05rem; }
+        .lap-nav-btn:disabled { opacity: 0.25; cursor: default; }
+        .lap-display-text { padding: 4px 6px; color: var(--text-strong); font-weight: 800; min-width: 44px; text-align: center; }
+        .delay-badge { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); border-radius: 6px; padding: 3px 8px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+        .text-input { background: var(--input-bg); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.45rem 0.6rem; border-radius: 6px; outline: none; font-family: inherit; font-size: 0.95rem; min-width: 0; }
+        .text-input:focus { border-color: var(--accent); }
+        .delay-input { width: 76px; text-align: center; }
 
-        /* Modalità test */
-        .modal-wide { max-width: 560px; }
-        .test-row { display: grid; grid-template-columns: 72px 1fr 84px; gap: 0.35rem; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 6px; margin-bottom: 0.5rem; background: var(--bg-base); }
-        .test-row input, .test-row select { background: var(--bg-surface); border: 1px solid var(--border-color); color: white; padding: 0.45rem; border-radius: 4px; font-family: inherit; min-width: 0; outline: none; font-size: 0.9rem; }
-        .test-row input:focus, .test-row select:focus { border-color: var(--accent); }
-        .test-row .icon-btn { margin: 0; }
-        .check-row { display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem; color: var(--text-muted); margin-top: 0.75rem; }
-        .test-summary { font-size: 0.8rem; color: var(--text-muted); text-align: center; margin: 0.5rem 0; min-height: 1.2em; }
-
-        /* Atleta di riferimento */
-        .row-ref { background: rgba(56, 189, 248, 0.08); box-shadow: inset 4px 0 0 #38bdf8; }
-        .row-ref .gap { color: #38bdf8; }
-        #refBadge { width: 100%; order: 3; }
-        .ref-bar { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
-        .ref-chip { background: transparent; color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 999px; padding: 3px 10px; font-size: 0.75rem; cursor: pointer; white-space: nowrap; font-weight: bold; }
-        .ref-chip.base { background: #0284c7; color: white; border-color: #0284c7; }
-        .ref-chip.absent { opacity: 0.45; }
-        .ref-chip.toggle { color: var(--text-muted); border-color: var(--border-color); }
-        .ref-chip.toggle.base { background: var(--bg-surface-light); color: white; }
-        .ranking-hint { font-size: 0.7rem; color: var(--text-muted); }
+        /* Tables */
+        .table-container { background: var(--bg-base); border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th { background: var(--bg-surface); color: var(--text-muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.5rem 0.5rem; border-bottom: 1px solid var(--border-color); font-weight: 700; }
+        td { padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--row-line); vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .empty-row { padding: 2.5rem 1rem !important; color: var(--text-muted); text-align: center; line-height: 1.5; }
+        .pos { font-weight: 800; color: var(--text-muted); font-size: 1rem; width: 36px; }
+        .bib-badge { background: var(--bg-surface-light); border: 1px solid var(--border-color); padding: 1px 6px; border-radius: 5px; font-size: 0.8rem; font-weight: 700; color: var(--text-strong); }
+        .name-last { font-weight: 800; text-transform: uppercase; color: var(--text-strong); }
+        .name-first { text-transform: capitalize; color: var(--text-muted); }
+        .athlete-cell { line-height: 1.25; }
+        .start-time { font-size: 0.7rem; color: var(--text-muted); display: block; margin-top: 2px; }
+        .old-time { text-decoration: line-through; color: var(--text-muted); font-size: 0.7rem; display: block; }
+        .time-net { font-size: 1.2rem; font-weight: 700; color: var(--text-strong); white-space: nowrap; }
+        .gap { font-weight: 700; color: var(--text-main); white-space: nowrap; }
+        .gap-sm { display: none; }
+        .row-leader td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
+        .row-leader .pos { color: var(--accent); }
+        .row-leader .time-net { color: var(--leader-time); }
+        .row-leader .gap, .row-leader .gap-sm { color: var(--text-muted); font-weight: 400; }
+        .row-ref td { background: var(--ref-soft); }
+        .row-ref td:first-child { box-shadow: inset 4px 0 0 var(--ref); }
+        .row-ref .gap, .row-ref .gap-sm { color: var(--ref) !important; }
+        .trend-up, .trend-down, .trend-flat { display: flex; justify-content: flex-end; align-items: center; gap: 3px; font-weight: 700; font-size: 0.85rem; white-space: nowrap; }
+        .trend-up { color: var(--success); }
+        .trend-down { color: var(--danger); }
+        .trend-flat { color: var(--text-muted); font-weight: 400; }
+        .row-actions { white-space: nowrap; text-align: right; }
+        .cat-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+        @media (max-width: 640px) { .cat-line { max-width: 34vw; } .pass-time { font-size: 0.8rem; } .row-actions .icon-btn { margin-left: 2px; padding: 5px 7px; } }
         #rankingTableBody tr { cursor: pointer; }
 
-        /* Prossime partenze */
-        .upcoming { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem 1rem; margin-top: 1rem; }
-        .upcoming h3 { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem; }
-        .upcoming-row { display: flex; gap: 0.75rem; align-items: baseline; padding: 0.35rem 0; border-top: 1px solid rgba(51, 65, 85, 0.5); }
+        /* Followed athletes */
+        #refBadge:empty { display: none; }
+        #refBadge { margin-bottom: 0.5rem; }
+        .ref-bar { display: flex; gap: 0.35rem; align-items: center; overflow-x: auto; scrollbar-width: none; }
+        .ref-bar::-webkit-scrollbar { display: none; }
+        .ref-chip { flex-shrink: 0; background: transparent; color: var(--ref); border: 1px solid var(--ref); border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; cursor: pointer; white-space: nowrap; font-weight: 700; font-family: inherit; }
+        .ref-chip.base { background: var(--ref); color: #fff; }
+        .ref-chip.absent { opacity: 0.45; }
+        .ref-chip.toggle { color: var(--text-muted); border-color: var(--border-color); }
+        .ref-chip.toggle.base { background: var(--bg-surface-light); color: var(--text-strong); }
+        .ranking-hint { font-size: 0.75rem; color: var(--text-muted); }
+
+        /* Upcoming starts */
+        .upcoming { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 10px; padding: 0.6rem 0.85rem; margin-bottom: 0.6rem; }
+        .upcoming h3 { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.35rem; }
+        .upcoming-row { display: flex; gap: 0.75rem; align-items: baseline; padding: 0.35rem 0; border-top: 1px solid var(--row-line); }
         .upcoming-row:first-of-type { border-top: none; }
-        .countdown { font-size: 1.1rem; font-weight: bold; color: #fba918; min-width: 70px; }
+        .countdown { font-size: 1.15rem; font-weight: 800; color: var(--leader-time); min-width: 70px; }
         .upcoming-row.soon .countdown { color: var(--danger); }
         .upcoming-names { font-size: 0.85rem; color: var(--text-main); }
         .upcoming-names small { color: var(--text-muted); }
 
-        /* Sync orologio */
-        .sync-clock { text-align: center; font-size: 2rem; font-weight: bold; color: white; margin: 0.75rem 0; }
-        .offset-sync-btn { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); border-radius: 4px; font-size: 0.65rem; padding: 1px 6px; cursor: pointer; margin-top: 2px; }
+        /* Menu ("Altro") */
+        .card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 12px; margin-bottom: 0.75rem; overflow: hidden; }
+        .card h3 { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; padding: 0.75rem 1rem 0.25rem 1rem; }
+        .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.7rem 1rem; border-top: 1px solid var(--row-line); }
+        .card h3 + .setting-row, .card h3 + .menu-item { border-top: none; }
+        .setting-row b { display: block; font-size: 0.95rem; color: var(--text-strong); }
+        .setting-row small { display: block; font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+        .setting-controls { display: flex; gap: 0.4rem; align-items: center; flex-shrink: 0; }
+        .menu-item { display: flex; width: 100%; align-items: center; gap: 0.75rem; padding: 0.85rem 1rem; background: transparent; border: none; border-top: 1px solid var(--row-line); color: var(--text-strong); font-size: 0.95rem; font-weight: 600; text-align: left; cursor: pointer; font-family: inherit; }
+        .menu-item:active { background: var(--bg-surface-light); }
+        .menu-item .mi-icon { width: 1.5rem; text-align: center; font-size: 1.1rem; }
+        .menu-item small { display: block; color: var(--text-muted); font-weight: 400; font-size: 0.75rem; margin-top: 1px; }
+        .menu-item.danger { color: var(--danger); }
+        .menu-item:disabled { opacity: 0.5; }
+        .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .switch span { position: absolute; inset: 0; background: var(--bg-surface-light); border: 1px solid var(--border-color); border-radius: 999px; transition: background 0.2s; cursor: pointer; }
+        .switch span::before { content: ''; position: absolute; width: 20px; height: 20px; left: 2px; top: 2px; background: var(--text-muted); border-radius: 50%; transition: transform 0.2s; }
+        .switch input:checked + span { background: var(--accent); border-color: var(--accent); }
+        .switch input:checked + span::before { transform: translateX(20px); background: #fff; }
+        .app-foot { text-align: center; font-size: 0.72rem; color: var(--text-muted); margin: 1rem 0; }
 
-        /* Layout compatto per telefono */
+        /* Bottom navigation, hidden while the keyboard is open */
+        .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: var(--bg-surface); border-top: 1px solid var(--border-color); display: flex; padding-bottom: env(safe-area-inset-bottom); }
+        body.kbd .bottom-nav { display: none; }
+        @media (min-width: 641px) { .bottom-nav { justify-content: center; } .view-btn { max-width: 200px; } }
+        .view-btn { flex: 1; height: var(--nav-h); background: transparent; border: none; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 0.7rem; font-weight: 700; cursor: pointer; font-family: inherit; position: relative; }
+        .view-btn .nav-icon { font-size: 1.25rem; line-height: 1; filter: grayscale(1); opacity: 0.7; }
+        .view-btn.active { color: var(--accent); }
+        .view-btn.active .nav-icon { filter: none; opacity: 1; }
+        .view-btn.active::before { content: ''; position: absolute; top: 0; left: 25%; right: 25%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+
+        /* Flash on bib input */
+        @keyframes flashOk { 0% { background: var(--success); color: #fff; } 100% { background: var(--input-bg); } }
+        @keyframes flashKo { 0% { background: var(--danger); color: #fff; } 100% { background: var(--input-bg); } }
+        .flash-ok { animation: flashOk 0.4s ease-out; }
+        .flash-ko { animation: flashKo 0.4s ease-out; }
+
+        /* Modals */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(3px); display: flex; justify-content: center; align-items: center; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.2s; padding: 1rem; }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-content { background: var(--bg-surface); padding: 1.25rem; border-radius: 14px; border: 1px solid var(--border-color); max-width: 420px; width: 100%; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5); transform: translateY(20px); transition: transform 0.2s; max-height: 90dvh; overflow-y: auto; }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+        .modal-title { color: var(--text-strong); font-size: 1.15rem; font-weight: 800; margin-bottom: 0.9rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .modal-body { color: var(--text-muted); font-size: 0.9rem; line-height: 1.4; }
+        .modal-body b { color: var(--text-main); }
+        .modal-body ul { margin: 0.5rem 0 0.5rem 1.25rem; }
+        .modal-body .warn { color: var(--danger); margin-top: 0.5rem; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.25rem; align-items: end; }
+        .form-grid > * { min-width: 0; }
+        .form-group { display: flex; flex-direction: column; gap: 0.25rem; }
+        .form-group.full-width { grid-column: span 2; }
+        .form-group label { font-size: 0.75rem; color: var(--text-muted); font-weight: 700; }
+        .form-group input, .form-group select { width: 100%; min-width: 0; background: var(--input-bg); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.55rem; border-radius: 6px; outline: none; font-family: inherit; font-size: 1rem; }
+        .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+        .modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem; }
+        .modal-actions .spacer { flex-grow: 1; }
+        .modal-wide { max-width: 560px; }
+        .test-row { display: grid; grid-template-columns: 72px 1fr 84px; gap: 0.35rem; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 0.5rem; background: var(--bg-base); }
+        .test-row input, .test-row select { background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.45rem; border-radius: 6px; font-family: inherit; min-width: 0; outline: none; font-size: 0.95rem; }
+        .test-row input:focus, .test-row select:focus { border-color: var(--accent); }
+        .test-row .icon-btn { margin: 0; }
+        .check-row { display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem; color: var(--text-muted); margin-top: 0.75rem; }
+        .test-summary { font-size: 0.8rem; color: var(--text-muted); text-align: center; margin: 0.5rem 0; min-height: 1.2em; }
+        .sync-clock { text-align: center; font-size: 2rem; font-weight: 800; color: var(--text-strong); margin: 0.75rem 0; }
+
+        /* Phone layout: gap under the time, fewer columns */
         .show-sm { display: none !important; }
         @media (max-width: 640px) {
-            table { min-width: 0; }
             th, td { padding: 0.55rem 0.35rem; }
             .hide-sm { display: none !important; }
             .show-sm { display: inline-block !important; }
-            .gap-sm.show-sm { display: block !important; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
-            .row-ref .gap-sm { color: #38bdf8 !important; }
-            .time-net { font-size: 0.95rem; }
-            .name-last { letter-spacing: 0; }
-            .bib-badge.show-sm { margin-right: 4px; font-size: 0.75rem; }
-            .trend-up, .trend-down, .trend-flat { font-size: 0.75rem; }
+            .gap-sm.show-sm { display: block !important; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); margin-top: 1px; }
+            .bib-badge.show-sm { margin-right: 5px; }
             .icon { width: 13px; height: 13px; }
-            .pos { font-size: 0.9rem; }
+        }
+        @media (min-width: 641px) {
+            .bib-input { font-size: 2rem; padding: 0.7rem; }
+            .time-net { font-size: 1.3rem; }
         }
     </style>
 </head>
 <body>
 
-    <header>
-        <div class="container header-content">
-            <div>
-                <h1>Coach<span>Tracker</span></h1>
-                <div class="subtitle">Inserimento pettorali e distacchi (Offline)</div>
+    <header class="topbar">
+        <div class="container">
+            <form id="bibForm" class="input-form" onsubmit="recordSplit(event)">
+                <input type="number" id="bibInput" class="bib-input mono" placeholder="Pettorale" autocomplete="off" inputmode="numeric" pattern="[0-9]*" enterkeyhint="send" autofocus>
+                <button type="submit" class="btn btn-primary btn-submit">INSERISCI</button>
+            </form>
+            <div id="statusLine" class="status-line">
+                <div id="livePreview"></div>
+                <div id="lastEntry" class="last-entry"></div>
+                <div id="feedbackMsg"></div>
             </div>
-
-            <div class="controls">
-                <div style="display: flex; gap: 0.5rem;">
-                    <button onclick="showResetModal()" class="btn btn-icon-only btn-ghost-danger" title="Azzera Gara">
-                        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                    </button>
-                    <button onclick="exportCSV()" class="btn btn-icon-only" style="background: rgba(34, 197, 94, 0.1); color: var(--success); border: 1px solid rgba(34, 197, 94, 0.3);" title="Esporta CSV Dati">
-                        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                    </button>
-                </div>
-
-                <div style="display: flex; gap: 0.5rem;">
-                    <div class="offset-box">
-                        <label>OFFSET (sec)</label>
-                        <input type="number" id="timeOffset" value="0" step="0.1" class="mono" onchange="updateOffset()">
-                        <button class="offset-sync-btn" onclick="showSyncModal()" title="Calcola l'offset dall'ora del cronometro ufficiale">⏱ SYNC</button>
-                    </div>
-                    <div class="offset-box" title="Ritardo applicato a tutte le partenze. Formato: minuti (5) oppure m:ss (5:30), anche negativo">
-                        <label>RITARDO GARA</label>
-                        <input type="text" id="globalDelay" value="0:00" class="mono" autocomplete="off" onchange="updateGlobalDelay()">
-                    </div>
-                </div>
-
-                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end;">
-                    <button onclick="showAthleteModal()" class="btn btn-secondary">
-                        ✍️ Setup Manuale
-                    </button>
-                    <button onclick="showTestModal()" class="btn btn-secondary">
-                        🧪 Modalità Test
-                    </button>
-                    <input type="file" id="importFileInput" accept=".json,.pdf,application/json,application/pdf" style="display:none" onchange="handleImportFile(event)">
-                    <button id="importBtn" onclick="document.getElementById('importFileInput').click()" class="btn btn-secondary">
-                        📁 Importa PDF / JSON
-                    </button>
-                </div>
+            <div class="cat-bar">
+                <div id="categoryTabs" class="tabs"></div>
+                <button type="button" id="clock" class="clock mono" onclick="showSyncModal()" title="Ora ufficiale (offset incluso): tocca per sincronizzare">--:--:--</button>
             </div>
         </div>
     </header>
 
-    <section class="input-section">
-        <div class="container">
-            <form id="bibForm" class="input-form" onsubmit="recordSplit(event)">
-                <input type="number" id="bibInput" class="bib-input mono" placeholder="Pettorale Gara" autocomplete="off" inputmode="numeric" pattern="[0-9]*" autofocus>
-                <button type="submit" class="btn btn-primary btn-submit">INSERISCI</button>
-            </form>
-            <div id="livePreview"></div>
-            <div id="feedbackMsg"></div>
-            <div id="lastEntry" class="last-entry"></div>
-        </div>
-    </section>
-
     <main>
         <div class="container">
-            <div class="view-switch">
-                <button class="view-btn" data-view="ranking" onclick="switchView('ranking')">🏆 Classifica</button>
-                <button class="view-btn" data-view="startlist" onclick="switchView('startlist')">📋 Start List</button>
-                <button class="view-btn" data-view="passages" onclick="switchView('passages')">⏱️ Passaggi</button>
-            </div>
-
-            <div id="categoryTabs" class="tabs"></div>
-
-            <!-- Classifica -->
+            <!-- Tempi -->
             <section id="view-ranking">
-                <div class="ranking-header">
-                    <h2><span id="activeCatTitle">Nessuna categoria caricata</span><span id="rankingDelayBadge"></span></h2>
-                    <span id="refBadge"></span>
-                    <div class="subtitle" style="color:var(--text-main); display: flex; align-items: center;">
-                        Giro:
-                        <div class="lap-badge-container">
-                            <button id="lapPrevBtn" class="lap-nav-btn" onclick="changeLapView(-1)">&lt;</button>
-                            <span id="currentLapDisplay" class="lap-display-text">-</span>
-                            <button id="lapNextBtn" class="lap-nav-btn" onclick="changeLapView(1)">&gt;</button>
-                        </div>
+                <div class="toolbar">
+                    <div class="lap-badge-container">
+                        <span class="lap-label">Giro</span>
+                        <button id="lapPrevBtn" class="lap-nav-btn" onclick="changeLapView(-1)" aria-label="Giro precedente">‹</button>
+                        <span id="currentLapDisplay" class="lap-display-text mono">-</span>
+                        <button id="lapNextBtn" class="lap-nav-btn" onclick="changeLapView(1)" aria-label="Giro successivo">›</button>
                     </div>
+                    <span class="grow"></span>
+                    <span id="rankingDelayBadge"></span>
                 </div>
-
+                <div id="refBadge"></div>
                 <div class="table-container">
                     <table>
                         <thead>
                             <tr>
-                                <th class="text-center" style="width: 44px;">Pos</th>
-                                <th class="text-center hide-sm" style="width: 70px;">Pett</th>
+                                <th class="text-center">#</th>
+                                <th class="text-center hide-sm" style="width: 64px;">Pett</th>
                                 <th>Atleta</th>
-                                <th class="text-right">Tempo<span class="hide-sm"> Netto</span></th>
+                                <th class="text-right">Tempo</th>
                                 <th class="text-right hide-sm" id="gapHeader">Distacco</th>
                                 <th class="text-right">Trend</th>
                             </tr>
                         </thead>
                         <tbody id="rankingTableBody">
-                            <tr><td colspan="6" class="empty-row" style="padding: 3rem;">In attesa di dati...</td></tr>
+                            <tr><td colspan="6" class="empty-row">In attesa di dati...</td></tr>
                         </tbody>
                     </table>
                 </div>
             </section>
 
-            <!-- Start List -->
+            <!-- Partenze -->
             <section id="view-startlist" class="hidden">
                 <div id="upcomingPanel" class="upcoming hidden"></div>
-                <div class="ranking-header">
-                    <h2 id="startlistTitle">Start List</h2>
-                    <div class="header-tools">
-                        <label class="subtitle" for="categoryDelay" title="Si somma al ritardo gara. Formato: minuti (5) oppure m:ss (5:30)">Ritardo categoria</label>
-                        <input type="text" id="categoryDelay" class="text-input mono delay-input" value="0:00" autocomplete="off" onchange="updateCategoryDelay()">
-                        <input type="search" id="startlistSearch" class="text-input" placeholder="Cerca pett. o nome" autocomplete="off" oninput="updateStartlistFilter()">
-                    </div>
+                <div class="toolbar">
+                    <input type="search" id="startlistSearch" class="text-input grow" placeholder="Cerca pettorale o nome" autocomplete="off" oninput="updateStartlistFilter()">
+                    <label class="subtitle" for="categoryDelay" title="Si somma al ritardo gara. Formato: minuti (5) oppure m:ss (5:30)">Ritardo cat.</label>
+                    <input type="text" id="categoryDelay" class="text-input mono delay-input" value="0:00" autocomplete="off" onchange="updateCategoryDelay()">
+                </div>
+                <div class="toolbar">
+                    <h2 id="startlistTitle" class="grow">Start List</h2>
+                    <button class="btn btn-secondary btn-xs" onclick="showAthleteModal()">+ Atleta</button>
                 </div>
                 <div class="table-container">
                     <table>
                         <thead>
                             <tr>
-                                <th class="text-center" style="width: 70px;">Pett</th>
+                                <th class="text-center" style="width: 60px;">Pett</th>
                                 <th>Atleta</th>
                                 <th class="text-center hide-sm">Anno</th>
                                 <th class="text-right">Partenza</th>
@@ -366,8 +359,8 @@
 
             <!-- Passaggi -->
             <section id="view-passages" class="hidden">
-                <div class="ranking-header">
-                    <h2>Passaggi registrati</h2>
+                <div class="toolbar">
+                    <h2 class="grow">Passaggi registrati</h2>
                     <span id="passagesCount" class="subtitle"></span>
                 </div>
                 <div class="table-container">
@@ -375,10 +368,10 @@
                         <thead>
                             <tr>
                                 <th>Ora</th>
-                                <th class="text-center" style="width: 70px;">Pett</th>
+                                <th class="text-center hide-sm" style="width: 60px;">Pett</th>
                                 <th>Atleta</th>
                                 <th class="text-center">Giro</th>
-                                <th class="text-right hide-sm">Tempo Netto</th>
+                                <th class="text-right hide-sm">Tempo</th>
                                 <th class="text-right"></th>
                             </tr>
                         </thead>
@@ -386,8 +379,56 @@
                     </table>
                 </div>
             </section>
+
+            <!-- Altro: settings, start list tools, data -->
+            <section id="view-menu" class="hidden">
+                <div class="card">
+                    <h3>Gara</h3>
+                    <div class="setting-row">
+                        <div><b>Ritardo gara</b><small>Sposta tutte le partenze: minuti (5) o m:ss (5:30), anche negativo</small></div>
+                        <div class="setting-controls"><input type="text" id="globalDelay" value="0:00" class="text-input mono delay-input" autocomplete="off" onchange="updateGlobalDelay()"></div>
+                    </div>
+                    <div class="setting-row">
+                        <div><b>Offset orologio</b><small>Secondi rispetto all'ora del telefono</small></div>
+                        <div class="setting-controls">
+                            <input type="number" id="timeOffset" value="0" step="0.1" class="text-input mono delay-input" onchange="updateOffset()">
+                            <button class="btn btn-secondary btn-xs" onclick="showSyncModal()">⏱ Sync</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Start list</h3>
+                    <input type="file" id="importFileInput" accept=".json,.pdf,application/json,application/pdf" style="display:none" onchange="handleImportFile(event)">
+                    <button id="importBtn" class="menu-item" onclick="document.getElementById('importFileInput').click()"><span class="mi-icon">📄</span><span>Importa ordine di partenza<small>PDF (FISI, FIS, IBU…) o JSON</small></span></button>
+                    <button class="menu-item" onclick="showTestModal()"><span class="mi-icon">🧪</span><span>Modalità test<small>Atleti a mano, ordine creato in automatico</small></span></button>
+                    <button class="menu-item" onclick="showAthleteModal()"><span class="mi-icon">✍️</span><span>Aggiungi atleta</span></button>
+                </div>
+
+                <div class="card">
+                    <h3>Display</h3>
+                    <div class="setting-row">
+                        <div><b>Tema chiaro</b><small>Più leggibile sotto il sole</small></div>
+                        <label class="switch"><input type="checkbox" id="themeToggle" onchange="setTheme(this.checked ? 'light' : 'dark')"><span></span></label>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Dati</h3>
+                    <button class="menu-item" onclick="exportCSV()"><span class="mi-icon">⬇️</span><span>Esporta CSV</span></button>
+                    <button class="menu-item danger" onclick="showResetModal()"><span class="mi-icon">🗑</span><span>Azzera gara<small>Cancella start list, passaggi e impostazioni</small></span></button>
+                </div>
+                <div class="app-foot">CoachTracker · funziona offline</div>
+            </section>
         </div>
     </main>
+
+    <nav class="bottom-nav">
+        <button class="view-btn" data-view="ranking" onclick="switchView('ranking')"><span class="nav-icon">⏱️</span>Tempi</button>
+        <button class="view-btn" data-view="startlist" onclick="switchView('startlist')"><span class="nav-icon">📋</span>Partenze</button>
+        <button class="view-btn" data-view="passages" onclick="switchView('passages')"><span class="nav-icon">🔁</span>Passaggi</button>
+        <button class="view-btn" data-view="menu" onclick="switchView('menu')"><span class="nav-icon">⚙️</span>Altro</button>
+    </nav>
 
     <!-- Conferma generica -->
     <div id="confirmModal" class="modal-overlay">
@@ -575,6 +616,12 @@
         const feedbackEl = document.getElementById('feedbackMsg');
         const bibInput = document.getElementById('bibInput');
         const livePreviewEl = document.getElementById('livePreview');
+        const statusLineEl = document.getElementById('statusLine');
+
+        function setPreview(html) {
+            livePreviewEl.innerHTML = html;
+            statusLineEl.classList.toggle('typing', !!html);
+        }
 
         const svgUp = `<svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>`;
         const svgDown = `<svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path></svg>`;
@@ -598,14 +645,48 @@
             extractCategories();
             bibInput.focus();
 
-            // Countdowns of the upcoming starts
+            document.getElementById('themeToggle').checked = document.documentElement.dataset.theme === 'light';
+            setTheme(document.documentElement.dataset.theme || 'dark');
+
+            // Clock and countdowns of the upcoming starts
+            updateClock();
+            setInterval(updateClock, 250);
             setInterval(() => { if (activeView === 'startlist') renderUpcoming(); }, 1000);
+            watchKeyboard();
 
             requestWakeLock();
             if ('serviceWorker' in navigator && location.protocol !== 'file:') {
                 navigator.serviceWorker.register('sw.js').catch(err => console.warn("Service worker non registrato", err));
             }
         };
+
+        // ---------- Display ----------
+
+        function setTheme(theme) {
+            if (theme === 'light') document.documentElement.dataset.theme = 'light';
+            else delete document.documentElement.dataset.theme;
+            localStorage.setItem('coachTracker_theme', theme);
+            document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f1f5f9' : '#172033';
+        }
+
+        function updateClock() {
+            const el = document.getElementById('clock');
+            const off = settings.offsetSec;
+            el.innerHTML = formatClock(officialNow()) + (off ? `<small>${off > 0 ? '+' : ''}${off}s</small>` : '');
+        }
+
+        // Bottom navigation hides while the on-screen keyboard takes space
+        function watchKeyboard() {
+            const vv = window.visualViewport;
+            if (!vv) return;
+            let fullHeight = vv.height;
+            const check = () => {
+                fullHeight = Math.max(fullHeight, vv.height);
+                document.body.classList.toggle('kbd', vv.height < fullHeight * 0.75);
+            };
+            vv.addEventListener('resize', check);
+            window.addEventListener('orientationchange', () => { fullHeight = 0; setTimeout(check, 300); });
+        }
 
         // ---------- Screen always on during the race ----------
 
@@ -632,7 +713,7 @@
         function athletePreviewHtml(bib) {
             const athlete = athletesMap.get(bib);
             if (!athlete) return `<span style="color: var(--danger); font-size: 0.9rem; opacity: 0.8;">Pettorale non in StartList</span>`;
-            return `<span style="color: #fff; text-transform: uppercase;">${esc(athlete.cognome)}</span> <span style="color: #94a3b8; text-transform: capitalize;">${esc(athlete.nome)}</span> <span style="color: var(--accent); font-size: 0.75rem; margin-left: 8px;">(${esc(athlete.categoria)})</span>`;
+            return `<span class="mono" style="color: var(--accent);">${athlete.pettorale}</span> <span class="name-last">${esc(athlete.cognome)}</span> <span class="name-first">${esc(athlete.nome)}</span> <span style="color: var(--text-muted); font-size: 0.75rem; margin-left: 6px;">${esc(athlete.categoria)}</span>`;
         }
 
         function saveData() {
@@ -795,14 +876,14 @@
 
         bibInput.addEventListener('input', (e) => {
             const val = e.target.value.trim();
-            livePreviewEl.innerHTML = val ? athletePreviewHtml(parseInt(val)) : '';
+            setPreview(val ? athletePreviewHtml(parseInt(val)) : '');
         });
 
         function recordSplit(event) {
             event.preventDefault();
             const bib = parseInt(bibInput.value);
             bibInput.value = '';
-            livePreviewEl.innerHTML = '';
+            setPreview('');
             bibInput.focus();
 
             if (isNaN(bib)) return;
@@ -1849,7 +1930,7 @@
             settings = defaultSettings();
             document.getElementById('timeOffset').value = 0;
             document.getElementById('globalDelay').value = formatDelay(0);
-            livePreviewEl.innerHTML = '';
+            setPreview('');
             selectedLapView = null;
             extractCategories();
             showFeedback("App pronta per una nuova gara", true);
@@ -1876,7 +1957,8 @@
         function switchView(view) {
             activeView = view;
             document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
-            ['ranking', 'startlist', 'passages'].forEach(v => document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view));
+            ['ranking', 'startlist', 'passages', 'menu'].forEach(v => document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view));
+            window.scrollTo(0, 0);
             renderAll();
         }
 
@@ -1919,18 +2001,18 @@
             renderLastEntry();
             if (activeView === 'ranking') renderRanking();
             else if (activeView === 'startlist') renderStartList();
-            else renderPassages();
+            else if (activeView === 'passages') renderPassages();
         }
 
         function renderTabs() {
             const tabsContainer = document.getElementById('categoryTabs');
-            tabsContainer.classList.toggle('hidden', activeView === 'passages' || categoriesList.length === 0);
-            tabsContainer.innerHTML = categoriesList.map((cat, i) => {
+            tabsContainer.classList.toggle('hidden', activeView === 'passages' || activeView === 'menu');
+            tabsContainer.innerHTML = categoriesList.length ? categoriesList.map((cat, i) => {
                 const delay = totalDelaySec(cat);
                 const badge = settings.categoryDelaySec[cat] ? ` <span style="opacity: 0.8;">⏱${formatDelay(delay)}</span>` : '';
-                return `<button onclick="switchCategory(${i})" class="tab ${activeCategory === cat ? 'active' : ''}">${esc(cat)}${badge}</button>`;
-            }).join('');
-            document.getElementById('activeCatTitle').innerText = activeCategory || "Nessuna categoria";
+                return `<button onclick="switchCategory(${i})" class="tab ${activeCategory === cat ? 'active' : ''}" title="${esc(cat)}">${esc(cat)}${badge}</button>`;
+            }).join('') : `<span class="subtitle" style="padding: 0.4rem 0;">Nessuna start list: importala da <b>Altro</b></span>`;
+            tabsContainer.querySelector('.tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
             const delay = activeCategory ? totalDelaySec(activeCategory) : 0;
             document.getElementById('rankingDelayBadge').innerHTML = delay ? `<span class="delay-badge">Ritardo ${formatDelay(delay)}</span>` : '';
         }
@@ -1954,7 +2036,7 @@
             document.getElementById('gapHeader').innerText = "Distacco";
 
             if (!activeCategory) {
-                tbody.innerHTML = '<tr><td colspan="6" class="empty-row">Nessuna categoria attiva</td></tr>';
+                tbody.innerHTML = `<tr><td colspan="6" class="empty-row">Nessuna start list caricata.<br><button class="btn btn-primary" style="margin-top: 0.75rem;" onclick="switchView('menu')">Importa o crea in Altro</button></td></tr>`;
                 lapDisplay.innerText = "-";
                 prevBtn.disabled = true;
                 nextBtn.disabled = true;
@@ -1966,7 +2048,7 @@
             categoryAthletes.forEach(a => { if (a.laps.length > maxLap) maxLap = a.laps.length; });
 
             if (maxLap === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" class="empty-row">Nessun passaggio registrato.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-row">Nessun passaggio in questa categoria.<br>Scrivi il pettorale in alto e premi INSERISCI.</td></tr>';
                 lapDisplay.innerText = "-";
                 prevBtn.disabled = true;
                 nextBtn.disabled = true;
@@ -2017,7 +2099,7 @@
                     return `<button class="ref-chip ${bib === baseBib ? 'base' : ''} ${present ? '' : 'absent'}" onclick="setGapBase(${bib})" title="Misura i distacchi da questo atleta">⭐ ${bib} ${esc(athlete ? athlete.cognome : '')}</button>`;
                 }).join('');
                 document.getElementById('refBadge').innerHTML = `<div class="ref-bar">
-                    <span class="subtitle">Distacchi da:</span>
+                    <span class="subtitle">vs</span>
                     <button class="ref-chip ${baseEntry ? '' : 'base'}" onclick="setGapBase(null)">1°</button>${chips}
                     <button class="ref-chip toggle ${onlyFollowed ? 'base' : ''}" onclick="toggleOnlyFollowed()">${onlyFollowed ? 'Mostra tutti' : 'Solo seguiti'}</button>
                 </div>`;
@@ -2049,8 +2131,8 @@
                         <td class="text-center pos">${index + 1}</td>
                         <td class="text-center hide-sm"><span class="bib-badge mono">${a.pettorale}</span></td>
                         <td>
-                            <span class="bib-badge mono show-sm">${a.pettorale}</span>${isFollowed ? '⭐ ' : ''}${athleteNameHtml(a)}
-                            <span class="start-time">Partenza: ${formatClock(startTimestamp(a))}</span>
+                            <span class="bib-badge mono show-sm">${a.pettorale}</span>${athleteNameHtml(a)}
+                            <span class="start-time hide-sm">Partenza: ${formatClock(startTimestamp(a))}</span>
                         </td>
                         <td class="text-right mono time-net">${formatNetTime(a.currentNet)}<span class="gap-sm show-sm">${gapText}</span></td>
                         <td class="text-right mono gap hide-sm">${gapText}</td>
@@ -2138,7 +2220,7 @@
 
             if (athletesMap.size === 0) {
                 title.innerText = "Start List";
-                tbody.innerHTML = '<tr><td colspan="6" class="empty-row">Nessun atleta: importa un PDF/JSON o usa Setup Manuale.</td></tr>';
+                tbody.innerHTML = `<tr><td colspan="6" class="empty-row">Nessun atleta: importa l'ordine di partenza da <b>Altro</b>.</td></tr>`;
                 return;
             }
 
@@ -2194,9 +2276,9 @@
                 const a = p.athlete;
                 return `
                     <tr>
-                        <td class="mono">${formatClock(p.timestamp)}</td>
-                        <td class="text-center"><span class="bib-badge mono">${a.pettorale}</span></td>
-                        <td>${athleteNameHtml(a)}<span class="start-time">${esc(a.categoria)}</span></td>
+                        <td class="mono pass-time">${formatClock(p.timestamp)}</td>
+                        <td class="text-center hide-sm"><span class="bib-badge mono">${a.pettorale}</span></td>
+                        <td><span class="bib-badge mono show-sm">${a.pettorale}</span>${athleteNameHtml(a)}<span class="start-time cat-line">${esc(a.categoria)}</span></td>
                         <td class="text-center mono">${p.lapNumber}</td>
                         <td class="text-right mono hide-sm">${formatNetTime(lapNet(a, p.lapNumber - 1))}</td>
                         <td class="row-actions">
