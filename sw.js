@@ -1,5 +1,5 @@
 // Offline support: app shell served from cache, refreshed in background when online
-const CACHE = 'coach-tracker-v1';
+const CACHE = 'coach-tracker-v2';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 // Fetched by the PDF import, cached ahead so the import works offline too
 const PDFJS = [
@@ -32,7 +32,26 @@ self.addEventListener('fetch', event => {
     const sameOrigin = url.origin === self.location.origin;
     if (!sameOrigin && !PDFJS.includes(url.href)) return;
 
-    // Stale-while-revalidate: answer from cache, update it for the next load
+    // Page: network first so updates show at once, cache when offline or slow
+    if (req.mode === 'navigate') {
+        event.respondWith((async () => {
+            const cache = await caches.open(CACHE);
+            try {
+                const res = await Promise.race([
+                    fetch(req),
+                    new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000))
+                ]);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                await cache.put('./index.html', res.clone());
+                return res;
+            } catch (e) {
+                return (await cache.match('./index.html')) || (await cache.match(req, { ignoreSearch: true })) || Response.error();
+            }
+        })());
+        return;
+    }
+
+    // Other files: stale-while-revalidate, answer from cache and update it for the next load
     const cachePromise = caches.open(CACHE);
     const network = fetch(req).then(async res => {
         if (res.ok) await (await cachePromise).put(req, res.clone());

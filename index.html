@@ -14,6 +14,8 @@
     <script>
         // Theme before first paint to avoid a flash
         if (localStorage.getItem('coachTracker_theme') === 'light') document.documentElement.dataset.theme = 'light';
+        // iOS Home Screen app: iOS 26 blurs the top of the page, keep the entry box below it
+        if (navigator.standalone === true) document.documentElement.classList.add('ios-app');
     </script>
     <style>
         /* Theme: dark by default, light for bright sunlight */
@@ -93,6 +95,7 @@
 
         /* Sticky top: bib entry, status line, categories and clock */
         .topbar { position: sticky; top: 0; z-index: 50; background: var(--bg-surface); border-bottom: 1px solid var(--border-color); padding: calc(0.5rem + env(safe-area-inset-top)) 0 0 0; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); }
+        .ios-app .topbar { padding-top: calc(0.5rem + env(safe-area-inset-top) + 30px); }
         .input-form { display: flex; gap: 0.5rem; }
         .bib-input { flex: 1; min-width: 0; background: var(--input-bg); border: 2px solid var(--accent); border-radius: 10px; padding: 0.55rem 0.75rem; font-size: 1.6rem; font-weight: 800; text-align: center; color: var(--text-strong); outline: none; -moz-appearance: textfield; }
         .bib-input::-webkit-outer-spin-button, .bib-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
