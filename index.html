@@ -1098,13 +1098,15 @@
                 const list = [];
                 athletes.forEach(a => {
                     const bib = parseInt(a.pettorale);
-                    if (isNaN(bib) || !/^\d{1,2}:\d{2}:\d{2}$/.test(a.ora_partenza || '')) return;
+                    if (isNaN(bib)) return;
+                    // Mass starts often have no time in the PDF: asked in the preview
+                    const time = /^\d{1,2}:\d{2}:\d{2}$/.test(a.ora_partenza || '') ? a.ora_partenza.padStart(8, '0') : '';
                     const athlete = {
                         pettorale: bib,
                         cognome: a.cognome || '',
                         nome: a.nome || '',
                         anno_nascita: a.anno_nascita || 0,
-                        ora_partenza: a.ora_partenza.padStart(8, '0'),
+                        ora_partenza: time,
                         categoria: categoryName,
                         laps: []
                     };
@@ -1135,6 +1137,10 @@
                 Array.from(byCategory.entries()).map(([c, l], i) =>
                     `<label class="check-row" style="margin-top: 0.4rem;"><input type="checkbox" class="import-cat" data-index="${i}" ${selected.has(c) ? 'checked' : ''} onchange="updateImportSelection()"> ${esc(c)} (${l.length})</label>`).join('');
             if (selected.size < byCategory.size) html += `<div class="warn">Il PDF contiene più gare con gli stessi pettorali: se ne importa una alla volta. È selezionata la prima, per l'altra cambia le spunte.</div>`;
+            if (Array.from(byCategory.values()).some(l => l.some(a => !a.ora_partenza))) {
+                html += `<div class="form-group" style="margin-top: 0.6rem;"><label for="importStartTime">Ora di partenza (non indicata nel PDF)</label>` +
+                    `<input type="time" step="1" id="importStartTime" oninput="updateImportSelection()"></div>`;
+            }
             html += `<div id="importWarn" class="warn"></div>`;
             if (athletesMap.size) html += `<div class="warn">Sostituisce la start list attuale (${athletesMap.size} atleti)` + (lapsCount ? ` e cancella ${lapsCount} passaggi registrati.` : '.') + `</div>`;
             if (settings.globalDelaySec || Object.keys(settings.categoryDelaySec).length) html += `<div class="warn">I ritardi impostati verranno azzerati.</div>`;
@@ -1160,15 +1166,26 @@
             const warn = document.getElementById('importWarn');
             const btn = document.getElementById('confirmBtn');
             const sorted = [...clashes].sort((a, b) => a - b);
+            const needsTime = cats.some(c => pendingImport.byCategory.get(c).some(a => !a.ora_partenza)) && !importStartTime();
             warn.innerText = !cats.length ? "Seleziona almeno una categoria"
-                : clashes.size ? `Pettorali ripetuti tra le categorie scelte (${sorted.slice(0, 8).join(', ')}${clashes.size > 8 ? '…' : ''}): sono gare diverse, importale separatamente.` : '';
-            btn.disabled = !cats.length || clashes.size > 0;
+                : clashes.size ? `Pettorali ripetuti tra le categorie scelte (${sorted.slice(0, 8).join(', ')}${clashes.size > 8 ? '…' : ''}): sono gare diverse, importale separatamente.`
+                : needsTime ? "Inserisci l'ora di partenza" : '';
+            btn.disabled = !cats.length || clashes.size > 0 || needsTime;
             btn.innerText = `Importa ${seen.size} atleti`;
+        }
+
+        function importStartTime() {
+            const v = document.getElementById('importStartTime')?.value || '';
+            return /^\d{2}:\d{2}(:\d{2})?$/.test(v) ? (v.length === 5 ? v + ':00' : v) : '';
         }
 
         function applyImport() {
             const imported = new Map();
-            selectedImportCategories().forEach(c => pendingImport.byCategory.get(c).forEach(a => imported.set(a.pettorale, a)));
+            const fallbackTime = importStartTime();
+            selectedImportCategories().forEach(c => pendingImport.byCategory.get(c).forEach(a => {
+                if (!a.ora_partenza) a.ora_partenza = fallbackTime;
+                imported.set(a.pettorale, a);
+            }));
             pendingImport = null;
             athletesMap = imported;
             settings.globalDelaySec = 0;
@@ -1232,118 +1249,233 @@
             return lines;
         }
 
-        // Port of the Telegram bot parser (pdfToJson_chronometer.py) for FISI start lists, plus relays
+        // Start list parser: FISI layout (port of pdfToJson_chronometer.py), FISI relays, IBU tables,
+        // FIS/IBU/Olympic/Ski Classics layouts (no year, start time in header, pursuit offsets, two columns)
         function parseStartListLines(lines) {
             const reBib = /^\s*(\d{1,4})\s/;
-            const reName = /([A-ZÀ-ÖØ-Þ'’]{2,}(?:\s+[A-ZÀ-ÖØ-Þ'’]{2,})*)\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’]+)*)/;
+            // Surname in uppercase, optionally after a lowercase particle ("de MARTIN PINTER Iris"), then the first name.
+            // Unicode classes so that names like "NEMEŠ Ján" match too
+            const SURNAME = "(?:(?:de|del|della|da|di|van|von|der|den|le|la|du|dos|af|zu)\\s+)*[\\p{Lu}'’]{2,}(?:[\\s-]+[\\p{Lu}'’]{2,})*";
+            const FIRST_NAME = "\\p{L}[\\p{Ll}'’]+(?:[\\s-]+\\p{Lu}[\\p{Ll}'’]+)*";
+            const reName = new RegExp(`(${SURNAME})\\s+(${FIRST_NAME})`, 'u');
             const reYear = /\b(19[3-9]\d|20[0-3]\d)\b/;
             const reTime = /(\d{1,2})[:.](\d{2})[':.’](\d{2})/;
-            const reCategory = /\b(MASCHIL|FEMMINIL|MASCHI|FEMM|GIOVANI|SENIOR|ALLIEVI|RAGAZZI|CUCCIOLI|BABY|MASTER|ASPIRANTI|JUNIOR|UNDER|U\d{1,2})/i;
+            const reFullTime = /(\d{1,2}):(\d{2}):(\d{2})/;
+            const reOffset = /(?:^|\s)(\d{1,2}):(\d{2})(?=\s|$)/;
+            const reDob = /\b\d{1,2}\s+[A-Z]{3}\s+((?:19|20)\d{2})\b/;
+            const reCategory = /\b(MASCHIL|FEMMINIL|MASCHI|FEMM|GIOVANI|SENIOR|ALLIEVI|RAGAZZI|CUCCIOLI|BABY|MASTER|ASPIRANTI|JUNIOR|UNDER|U\d{1,2}(?!\d)|(?:WO)?MEN(?:'S|’S)?\b)/i;
             // Start time written in a category or header line: "10:15", "h9:00", "ore 9.30", "09:00:00"
             const reLooseTime = /(?:^|\s|h)(\d{1,2})[:.](\d{2})(?:[:.'](\d{2}))?(?=\s|$|[^\d,.])/;
-            const reHeaderStart = /(?:ORA DI PARTENZA|START OF RACE)\s*:?\s*(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?/i;
-            // Relay: team row "1 TRENTINO AM A TN ....." and member rows "69225 CARRARA Gabriele 10 ....."
+            const reHeaderStart = /(?:ORA DI PARTENZA|START OF RACE|Start Time)\s*:?\s*(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?/i;
+            // FISI relay: team row "1 TRENTINO AM A TN ....." and member rows "69225 CARRARA Gabriele 10 ....."
             const reTeam = /^\s*(\d{1,3})\s+([A-ZÀ-Þ][A-ZÀ-Þ0-9'’ .\-]*?)\s+([A-Z]{2,3})(?:\s+\.+)?\s*$/;
             const reMember = /^\s*\d{5,7}\s+/;
-            const toClock = m => `${m[1].padStart(2, '0')}:${m[2]}:${m[3] || '00'}`;
+            // IBU/Olympic relay: team row "1 FRA - France 1" and leg rows "1-1 r BENED Camille"
+            const reIntlTeam = /^\s*(\d{1,3})\s+([A-Z]{3})\s*-\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .'’-]*?)(?:\s+\d{1,2})?\s*$/;
+            const reIntlMember = /^\s*\d{1,3}-\d\s+(?:[a-z]\s+)?/;
             // FISI row whose name is all uppercase (no first name recognisable): whole name goes to the surname
             const reUpperRow = /^\s*(\d{1,4})\s+\d{4,7}\s+([A-ZÀ-Þ'’][A-ZÀ-Þ'’\- ]*?)\s+(?:\d+\.\d+\s+)?(19[3-9]\d|20[0-3]\d)\b/;
             // IBU start lists: "Bib | Team | Name | Surname | Gender | Start time" columns
             const reIbuHeader = /\bBib\b.*\bName\b.*\bSurname\b/i;
+            // Ski Classics: "Gender Bib | First name | Last name | Nation | Team | Date of Birth" columns
+            const reFirstLastHeader = /\bBib\b.*\bFirst name\b.*\bLast name\b/i;
+            const reFirstLastRow = /^\s*(?:[MF]\s+)?(\d{1,4})\t([^\t]+)\t([^\t]+)(?:\t(.*))?$/;
+            // FIS layout: the bib sits between name and club lines, so pdf.js puts it on its own line after the name
+            const reNameFirst = new RegExp(`^${SURNAME}\\s+\\p{L}\\p{Ll}`, 'u');
+            // Birth date alone on its line after the row (starts with a number, not a bib)
+            const reDobOnly = /^\s*\d{1,2}\s+[A-Z]{3}\s+(?:19|20)\d{2}\s*$/;
+            const reBibOnly = /^\s*(\d{1,4})(?:\t(.*))?$/;
+            // A row continuation carrying only points/seeding and the start time (FIS sprint qualification)
+            const reTimeOnlyLine = /^\s*(?:\d+\.\d+|seeded|WCL|SCL|[A-Z]{2,3})?\s*(\d{1,2}):(\d{2}):(\d{2})\b/i;
+            // International row with an all-uppercase name: "1511 GORETTI STEFANO ITA ... 1994"
+            const reUpperIntl = /^\s*\d{1,4}\s+(?:[a-z]{1,2}\s+)?([\p{Lu}'’][\p{Lu}'’ .\-]*?)\s+[A-Z]{3}\b(.*)$/u;
+            // Two athletes on one line (IBU two-column layout)
+            const reColumnCut = new RegExp(`\\s(?=\\d{1,4}\\s+${SURNAME}\\s+\\p{Lu}\\p{Ll})`, 'gu');
+
+            const toClock = m => `${m[1].padStart(2, '0')}:${m[2]}:${m[3] || '00'}`;
+            const addSeconds = (clock, sec) => {
+                const [h, m, s] = clock.split(':').map(Number);
+                const t = h * 3600 + m * 60 + s + sec;
+                return [Math.floor(t / 3600) % 24, Math.floor(t / 60) % 60, t % 60].map(n => String(n).padStart(2, '0')).join(':');
+            };
             const capitalize = str => str.toLowerCase().replace(/(^|[\s'’-])(\S)/g, (m, sep, c) => sep + c.toUpperCase());
-            let ibuMode = false;
 
             const result = {};
             let currentCategory = "Categoria Generale";
             let categoryStart = null;
             let headerStart = null;
             let lastTeam = null;
-            const add = athlete => {
+            let pending = null;     // international row still collecting time/birth year from following lines
+            let ibuMode = false;
+            let firstLastMode = false;
+
+            const src = [...lines];
+            lines = src.reduce((out, line, i) => {
+                const bibLine = reNameFirst.test(line || '') && (src[i + 1] || '').match(reBibOnly);
+                if (bibLine) { src[i + 1] = `${bibLine[1]}\t${line}${bibLine[2] ? '\t' + bibLine[2] : ''}`; return out; }
+                out.push(line);
+                return out;
+            }, []);
+
+            const add = (athlete, category = currentCategory) => {
                 // Column tabs may fall inside multi-word names
                 athlete.cognome = athlete.cognome.replace(/\s+/g, ' ').trim();
                 athlete.nome = athlete.nome.replace(/\s+/g, ' ').trim();
-                if (!result[currentCategory]) result[currentCategory] = [];
-                if (result[currentCategory].some(a => a.pettorale === athlete.pettorale)) return false;
-                result[currentCategory].push(athlete);
+                if (/^\p{Ll}/u.test(athlete.nome) && !athlete.members) athlete.nome = capitalize(athlete.nome);
+                if (!result[category]) result[category] = [];
+                if (result[category].some(a => a.pettorale === athlete.pettorale)) return false;
+                result[category].push(athlete);
                 return true;
             };
+            const flush = () => {
+                if (!pending) return;
+                const { athlete, category } = pending;
+                if (!athlete.ora_partenza) athlete.ora_partenza = categoryStart || headerStart || '';
+                add(athlete, category);
+                pending = null;
+            };
+            const splitColumns = line => {
+                const cuts = [];
+                let m;
+                reColumnCut.lastIndex = 0;
+                while ((m = reColumnCut.exec(line))) if (m.index > 0) cuts.push(m.index);
+                if (!cuts.length) return [line];
+                const parts = [];
+                let prev = 0;
+                cuts.forEach(c => { parts.push(line.slice(prev, c)); prev = c + 1; });
+                parts.push(line.slice(prev));
+                return parts.every(p => reFullTime.test(p)) ? parts : [line];
+            };
 
-            for (const line of lines) {
+            for (let line of lines) {
                 if (!line) continue;
-                const header = line.match(reHeaderStart);
-                if (header) { headerStart = toClock(header); continue; }
+                line = line.replace(/^\s*[MF]\s+(?=\d{1,4}\s)/, '');   // Ski Classics: gender before the bib
+
                 if (reIbuHeader.test(line)) { ibuMode = true; continue; }
+                if (reFirstLastHeader.test(line)) { firstLastMode = true; continue; }
+                const firstLast = firstLastMode && line.match(reFirstLastRow);
+                if (firstLast) {
+                    const rest = firstLast[4] || '';
+                    const year = rest.match(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]((?:19|20)\d{2})\b/) || rest.match(reYear);
+                    const time = rest.match(reFullTime);
+                    add({
+                        pettorale: parseInt(firstLast[1]),
+                        cognome: firstLast[3].toUpperCase(),
+                        nome: capitalize(firstLast[2]),
+                        anno_nascita: year ? parseInt(year[1]) : 0,
+                        ora_partenza: time ? toClock(time) : (categoryStart || headerStart || '')
+                    });
+                    continue;
+                }
                 if (ibuMode) {
                     const cells = line.split('\t').map(c => c.trim());
                     const time = cells.length >= 6 && cells[cells.length - 1].match(/^(\d{1,2}):(\d{2}):(\d{2})$/);
                     const gender = cells[cells.length - 2];
                     if (time && /^\d{1,4}$/.test(cells[0]) && /^[MF]$/i.test(gender)) {
-                        currentCategory = /^F$/i.test(gender) ? 'FEMMINILE' : 'MASCHILE';
                         add({
                             pettorale: parseInt(cells[0]),
                             cognome: cells[cells.length - 3].toUpperCase(),
                             nome: capitalize(cells[cells.length - 4]),
                             anno_nascita: 0,
                             ora_partenza: toClock(time)
-                        });
+                        }, /^F$/i.test(gender) ? 'FEMMINILE' : 'MASCHILE');
                     }
                     continue;
                 }
 
-                const bibMatch = line.match(reBib);
-                if (!bibMatch && !reMember.test(line)) {
-                    if (reCategory.test(line)) {
-                        // "Partenza ore 9.30" (sometimes split as "Part enza") is dropped from the label, the time is kept
-                        const t = line.match(reLooseTime);
-                        categoryStart = t ? toClock(t) : null;
-                        currentCategory = line.replace(/\s*P\s?a\s?r\s?t\s?e\s?n\s?z\s?a\s+ore\s+\d{1,2}[.:]\d{2}\s*/i, ' ').replace(/\s+/g, ' ').trim();
-                        lastTeam = null;
-                    }
-                    continue;
-                }
-
-                if (reMember.test(line)) {
+                // Relay members
+                if (reMember.test(line) || reIntlMember.test(line)) {
                     const member = line.match(reName);
                     if (lastTeam && member) lastTeam.members.push(member[1].replace(/\s+/g, ' ').trim());
                     continue;
                 }
 
-                const nameMatch = line.match(reName);
-                if (nameMatch) {
-                    // Year and time are searched after the name to skip codes and points
-                    const rest = line.slice(nameMatch.index + nameMatch[0].length);
-                    const yearMatch = rest.match(reYear);
-                    const timeMatch = rest.match(reTime);
-                    if (yearMatch && timeMatch) {
-                        lastTeam = null;
-                        add({
-                            pettorale: parseInt(bibMatch[1]),
-                            cognome: nameMatch[1].trim(),
-                            nome: nameMatch[2].trim(),
-                            anno_nascita: parseInt(yearMatch[1]),
-                            ora_partenza: toClock(timeMatch)
-                        });
-                        continue;
+                const bibMatch = !(pending && reDobOnly.test(line)) && line.match(reBib);
+                if (!bibMatch) {
+                    const header = line.match(reHeaderStart);
+                    if (header) headerStart = toClock(header);
+                    if (pending && ++pending.age <= 2) {
+                        const t = !pending.athlete.ora_partenza && line.match(reTimeOnlyLine);
+                        if (t) pending.athlete.ora_partenza = toClock(t);
+                        // Report dates in page footers look like birth dates: skip recent years
+                        let dob = line.match(reDob);
+                        if (dob && +dob[1] > new Date().getFullYear() - 5) dob = null;
+                        if (dob && !pending.athlete.anno_nascita) pending.athlete.anno_nascita = parseInt(dob[1]);
+                        if (t || dob) continue;
                     }
+                    if (reCategory.test(line)) {
+                        flush();
+                        const label = line.replace(reHeaderStart, ' ');
+                        // "Partenza ore 9.30" (sometimes split as "Part enza") is dropped from the label, the time is kept
+                        const t = label.match(reLooseTime);
+                        categoryStart = header ? null : (t ? toClock(t) : null);
+                        currentCategory = label.replace(/\s*P\s?a\s?r\s?t\s?e\s?n\s?z\s?a\s+ore\s+\d{1,2}[.:]\d{2}\s*/i, ' ').replace(/\s+/g, ' ').trim();
+                        lastTeam = null;
+                    }
+                    continue;
                 }
 
-                const upper = line.match(reUpperRow);
-                if (upper) {
-                    const timeMatch = line.slice(upper.index + upper[0].length).match(reTime);
-                    if (timeMatch) {
+                flush();
+                for (const seg of splitColumns(line)) {
+                    const bib = parseInt(seg.match(reBib)?.[1] ?? NaN);
+                    if (isNaN(bib)) continue;
+                    const nameMatch = seg.match(reName);
+                    const rest = nameMatch ? seg.slice(nameMatch.index + nameMatch[0].length) : '';
+
+                    // FISI row: name, birth year and start time
+                    if (nameMatch) {
+                        const yearMatch = rest.match(reYear);
+                        const timeMatch = rest.match(reTime);
+                        if (yearMatch && timeMatch) {
+                            lastTeam = null;
+                            add({ pettorale: bib, cognome: nameMatch[1], nome: nameMatch[2], anno_nascita: parseInt(yearMatch[1]), ora_partenza: toClock(timeMatch) });
+                            continue;
+                        }
+                    }
+
+                    const upper = seg.match(reUpperRow);
+                    const upperTime = upper && seg.slice(upper.index + upper[0].length).match(reTime);
+                    if (upperTime) {
                         lastTeam = null;
-                        add({ pettorale: parseInt(upper[1]), cognome: upper[2].trim(), nome: '', anno_nascita: parseInt(upper[3]), ora_partenza: toClock(timeMatch) });
+                        add({ pettorale: bib, cognome: upper[2], nome: '', anno_nascita: parseInt(upper[3]), ora_partenza: toClock(upperTime) });
                         continue;
                     }
-                }
 
-                const team = line.match(reTeam);
-                const teamStart = categoryStart || headerStart;
-                if (team && teamStart) {
-                    const athlete = { pettorale: parseInt(team[1]), cognome: team[2].trim(), nome: '', anno_nascita: 0, ora_partenza: teamStart, members: [] };
-                    lastTeam = add(athlete) ? athlete : null;
+                    const team = seg.match(reTeam);
+                    const intlTeam = seg.match(reIntlTeam);
+                    const teamStart = categoryStart || headerStart;
+                    if ((team || intlTeam) && teamStart) {
+                        const athlete = { pettorale: bib, cognome: team ? team[2] : `${intlTeam[3].toUpperCase()} (${intlTeam[2]})`, nome: '', anno_nascita: 0, ora_partenza: teamStart, members: [] };
+                        lastTeam = add(athlete) ? athlete : null;
+                        continue;
+                    }
+
+                    // International row: start time on the row, as pursuit offset, on a following line or in the header
+                    const upperIntl = !nameMatch && seg.match(reUpperIntl);
+                    if (upperIntl && !reYear.test(upperIntl[2]) && !reFullTime.test(upperIntl[2])) continue;
+                    if (nameMatch || upperIntl) {
+                        lastTeam = null;
+                        flush();
+                        const rest = nameMatch ? seg.slice(nameMatch.index + nameMatch[0].length) : upperIntl[2];
+                        const full = rest.match(reFullTime);
+                        const offset = !full && rest.match(reOffset);
+                        const base = categoryStart || headerStart;
+                        const yearMatch = rest.match(reYear);
+                        pending = {
+                            category: currentCategory,
+                            age: 0,
+                            athlete: {
+                                pettorale: bib,
+                                cognome: nameMatch ? nameMatch[1] : upperIntl[1],
+                                nome: nameMatch ? nameMatch[2] : '',
+                                anno_nascita: yearMatch ? parseInt(yearMatch[1]) : 0,
+                                ora_partenza: full ? toClock(full) : (offset && base) ? addSeconds(base, +offset[1] * 60 + +offset[2]) : ''
+                            }
+                        };
+                    }
                 }
             }
+            flush();
 
             // Relay teams: members listed in the first-name field
             Object.values(result).forEach(list => list.forEach(a => {
