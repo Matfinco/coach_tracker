@@ -112,8 +112,25 @@
         .msg-ko { color: var(--danger); opacity: 1 !important; }
 
         .cat-bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.15rem 0 0.5rem 0; }
-        .tabs { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; scroll-snap-type: x proximity; }
-        .tabs::-webkit-scrollbar { display: none; }
+        .cat-select { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 0.5rem; background: var(--bg-base); border: 2px solid var(--accent); border-radius: 10px; padding: 0.35rem 0.7rem; color: var(--text-strong); cursor: pointer; font-family: inherit; text-align: left; }
+        .cat-select:active { background: var(--accent-soft); }
+        .cat-select .cat-name { flex: 1; min-width: 0; font-weight: 800; font-size: 0.95rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .cat-select .cat-count { flex-shrink: 0; font-size: 0.75rem; color: var(--text-muted); font-weight: 700; }
+        .cat-select .chev { flex-shrink: 0; color: var(--accent); font-size: 1.1rem; font-weight: 900; }
+        .cat-select.empty { border-style: dashed; border-color: var(--border-color); color: var(--text-muted); }
+        .cat-bar .clock { margin-left: auto; }
+        .sheet-list { display: flex; flex-direction: column; gap: 0.4rem; }
+        .cat-option { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 56px; padding: 0.6rem 0.8rem; background: var(--bg-base); border: 1px solid var(--border-color); border-radius: 10px; color: var(--text-strong); text-align: left; cursor: pointer; font-family: inherit; }
+        .cat-option:active { background: var(--bg-surface-light); }
+        .cat-option.active { border: 2px solid var(--accent); background: var(--accent-soft); }
+        .cat-option .opt-main { flex: 1; min-width: 0; }
+        .cat-option b { display: block; font-size: 1rem; line-height: 1.25; }
+        .cat-option small { display: block; color: var(--text-muted); font-size: 0.78rem; margin-top: 3px; }
+        .cat-option .opt-check { color: var(--accent); font-size: 1.2rem; font-weight: 900; width: 1.2rem; text-align: center; }
+        @media (max-width: 640px) {
+            .modal-overlay.sheet { align-items: flex-end; padding: 0; }
+            .modal-overlay.sheet .modal-content { max-width: none; border-radius: 16px 16px 0 0; max-height: 80dvh; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+        }
         .tab { flex-shrink: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.4rem 0.75rem; background: var(--bg-base); color: var(--text-muted); border: 1px solid var(--border-color); border-radius: 999px; cursor: pointer; font-size: 0.82rem; font-weight: 700; scroll-snap-align: start; font-family: inherit; }
         .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
         .clock { flex-shrink: 0; font-size: 0.95rem; font-weight: 700; color: var(--text-strong); background: var(--bg-base); border: 1px solid var(--border-color); border-radius: 6px; padding: 0.3rem 0.5rem; cursor: pointer; }
@@ -287,7 +304,7 @@
                 <div id="feedbackMsg"></div>
             </div>
             <div class="cat-bar">
-                <div id="categoryTabs" class="tabs"></div>
+                <button type="button" id="categoryTabs" class="cat-select" onclick="showCategorySheet()" aria-label="Scegli categoria"></button>
                 <button type="button" id="clock" class="clock mono" onclick="showSyncModal()" title="Ora ufficiale (offset incluso): tocca per sincronizzare">--:--:--</button>
             </div>
         </div>
@@ -428,6 +445,17 @@
         <button class="view-btn" data-view="passages" onclick="switchView('passages')"><span class="nav-icon">🔁</span>Passaggi</button>
         <button class="view-btn" data-view="menu" onclick="switchView('menu')"><span class="nav-icon">⚙️</span>Altro</button>
     </nav>
+
+    <!-- Category picker (bottom sheet on phones) -->
+    <div id="categorySheet" class="modal-overlay sheet" onclick="if (event.target === this) hideCategorySheet()">
+        <div class="modal-content">
+            <div class="modal-title">Categoria</div>
+            <div id="categorySheetList" class="sheet-list"></div>
+            <div class="modal-actions">
+                <button type="button" onclick="hideCategorySheet()" class="btn btn-secondary" style="flex: 1;">Chiudi</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Conferma generica -->
     <div id="confirmModal" class="modal-overlay">
@@ -652,6 +680,7 @@
             setInterval(updateClock, 250);
             setInterval(() => { if (activeView === 'startlist') renderUpcoming(); }, 1000);
             watchKeyboard();
+            setupCategorySwipe();
 
             requestWakeLock();
             if ('serviceWorker' in navigator && location.protocol !== 'file:') {
@@ -2006,14 +2035,71 @@
         function renderTabs() {
             const tabsContainer = document.getElementById('categoryTabs');
             tabsContainer.classList.toggle('hidden', activeView === 'passages' || activeView === 'menu');
-            tabsContainer.innerHTML = categoriesList.length ? categoriesList.map((cat, i) => {
-                const delay = totalDelaySec(cat);
-                const badge = settings.categoryDelaySec[cat] ? ` <span style="opacity: 0.8;">⏱${formatDelay(delay)}</span>` : '';
-                return `<button onclick="switchCategory(${i})" class="tab ${activeCategory === cat ? 'active' : ''}" title="${esc(cat)}">${esc(cat)}${badge}</button>`;
-            }).join('') : `<span class="subtitle" style="padding: 0.4rem 0;">Nessuna start list: importala da <b>Altro</b></span>`;
-            tabsContainer.querySelector('.tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            tabsContainer.classList.toggle('empty', !activeCategory);
+            tabsContainer.innerHTML = activeCategory
+                ? `<span class="cat-name">${esc(activeCategory)}</span>` +
+                  (categoriesList.length > 1 ? `<span class="cat-count">${categoriesList.indexOf(activeCategory) + 1}/${categoriesList.length}</span>` : '') +
+                  `<span class="chev">▾</span>`
+                : `<span class="cat-name">Nessuna start list: importala da Altro</span>`;
+            if (document.getElementById('categorySheet').classList.contains('active')) renderCategorySheet();
             const delay = activeCategory ? totalDelaySec(activeCategory) : 0;
             document.getElementById('rankingDelayBadge').innerHTML = delay ? `<span class="delay-badge">Ritardo ${formatDelay(delay)}</span>` : '';
+        }
+
+        function showCategorySheet() {
+            if (!categoriesList.length) { switchView('menu'); return; }
+            renderCategorySheet();
+            document.getElementById('categorySheet').classList.add('active');
+            document.querySelector('#categorySheetList .cat-option.active')?.scrollIntoView({ block: 'nearest' });
+        }
+
+        function hideCategorySheet() {
+            document.getElementById('categorySheet').classList.remove('active');
+        }
+
+        function renderCategorySheet() {
+            const stats = new Map(categoriesList.map(c => [c, { n: 0, passed: 0, first: null }]));
+            athletesMap.forEach(a => {
+                const st = stats.get(a.categoria);
+                if (!st) return;
+                st.n++;
+                if (a.laps.length) st.passed++;
+                if (!st.first || a.ora_partenza < st.first.ora_partenza) st.first = a;
+            });
+            document.getElementById('categorySheetList').innerHTML = categoriesList.map((cat, i) => {
+                const st = stats.get(cat);
+                const delay = totalDelaySec(cat);
+                const meta = [`${st.n} atleti`, st.passed ? `${st.passed} passati` : 'nessun passaggio',
+                    st.first ? `partenza ${formatClock(startTimestamp(st.first)).slice(0, 5)}` : '',
+                    delay ? `ritardo ${formatDelay(delay)}` : ''].filter(Boolean).join(' · ');
+                const active = cat === activeCategory;
+                return `<button type="button" class="cat-option ${active ? 'active' : ''}" onclick="switchCategory(${i}); hideCategorySheet();">
+                    <span class="opt-main"><b>${esc(cat)}</b><small>${meta}</small></span>
+                    <span class="opt-check">${active ? '✓' : ''}</span>
+                </button>`;
+            }).join('');
+        }
+
+        // Horizontal swipe on the times or start list switches category
+        function setupCategorySwipe() {
+            let x0 = null, y0 = 0;
+            const main = document.querySelector('main');
+            main.addEventListener('touchstart', e => {
+                const t = e.touches[0];
+                // Chip bars scroll sideways on their own
+                x0 = e.touches.length === 1 && !e.target.closest('.ref-bar') ? t.clientX : null;
+                y0 = t.clientY;
+            }, { passive: true });
+            main.addEventListener('touchend', e => {
+                if (x0 === null || (activeView !== 'ranking' && activeView !== 'startlist') || categoriesList.length < 2) return;
+                const t = e.changedTouches[0];
+                const dx = t.clientX - x0, dy = t.clientY - y0;
+                x0 = null;
+                if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+                const i = categoriesList.indexOf(activeCategory) + (dx < 0 ? 1 : -1);
+                if (i < 0 || i >= categoriesList.length) return;
+                switchCategory(i);
+            }, { passive: true });
         }
 
         function renderLastEntry() {
