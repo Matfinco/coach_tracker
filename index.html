@@ -4,6 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Coach Tracker - Live Ranking</title>
+    <meta name="theme-color" content="#1e293b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="CoachTracker">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <style>
         /* Variabili Tema (Stile Slate/Orange) */
         :root {
@@ -31,38 +39,43 @@
             overflow-x: hidden;
         }
         .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+        .hidden { display: none !important; }
 
         /* Layout */
         .container { max-width: 1000px; margin: 0 auto; width: 100%; padding: 0 1rem; }
         header { background: var(--bg-surface); border-bottom: 1px solid var(--border-color); padding: 1rem 0; flex-shrink: 0; }
         .header-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
-        .controls { display: flex; gap: 1rem; align-items: center; width: 100%; justify-content: space-between;}
+        .controls { display: flex; gap: 0.75rem; align-items: center; width: 100%; justify-content: space-between; flex-wrap: wrap; }
         @media (min-width: 768px) { .controls { width: auto; justify-content: flex-end; } }
 
         /* Componenti Header */
         h1 { font-size: 1.5rem; color: var(--accent); }
         h1 span { color: white; }
         .subtitle { font-size: 0.75rem; color: var(--text-muted); }
-        
+
         .offset-box { background: var(--bg-base); border: 1px solid var(--border-color); border-radius: 4px; padding: 4px; display: flex; flex-direction: column; align-items: center; }
-        .offset-box label { font-size: 0.6rem; color: var(--text-muted); }
-        .offset-box input { background: transparent; border: none; color: white; text-align: center; font-size: 0.9rem; width: 60px; outline: none; }
+        .offset-box label { font-size: 0.6rem; color: var(--text-muted); white-space: nowrap; }
+        .offset-box input { background: transparent; border: none; color: white; text-align: center; font-size: 0.9rem; width: 64px; outline: none; }
 
         .btn { padding: 0.5rem 1rem; border-radius: 6px; font-weight: bold; border: none; cursor: pointer; transition: background 0.2s; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem;}
         .btn-secondary { background: var(--bg-surface-light); color: var(--text-main); border: 1px solid var(--border-color); }
         .btn-secondary:active { background: #475569; }
         .btn-primary { background: var(--accent); color: white; }
         .btn-primary:active { background: var(--accent-hover); transform: scale(0.98); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-ghost-danger { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
         .btn-icon-only { padding: 0.5rem 0.75rem; }
+        .btn-xs { padding: 3px 10px; font-size: 0.8rem; border-radius: 4px; }
+        .btn:disabled { opacity: 0.5; cursor: wait; }
 
         /* Area Inserimento Gara */
-        .input-section { position: sticky; top: 0; background: var(--bg-surface); border-bottom: 1px solid var(--border-color); padding: 1rem 0; z-index: 50; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3); }
+        .input-section { position: sticky; top: 0; background: var(--bg-surface); border-bottom: 1px solid var(--border-color); padding: 1rem 0 0.5rem 0; z-index: 50; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3); }
         .input-form { display: flex; gap: 0.5rem; width: 100%; }
-        
+
         .bib-input { flex-grow: 1; min-width: 0; background: var(--bg-base); border: 2px solid var(--accent); border-radius: 8px; padding: 0.75rem; font-size: 1.5rem; font-weight: bold; text-align: center; color: white; outline: none; transition: box-shadow 0.2s; }
         .bib-input:focus { box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.3); }
         .bib-input::placeholder { color: var(--bg-surface-light); font-size: 1rem; }
-        
+
         .btn-submit { flex-shrink: 0; padding: 0 1rem; font-size: 1rem; border-radius: 8px; }
 
         @media (min-width: 768px) {
@@ -74,28 +87,43 @@
         #livePreview { height: 22px; text-align: center; margin-top: 6px; font-size: 1.1rem; font-weight: bold; letter-spacing: 0.02em; }
         #feedbackMsg { height: 18px; text-align: center; margin-top: 4px; font-size: 0.8rem; font-weight: bold; opacity: 0; transition: opacity 0.3s; }
 
-        /* Main e Tabs */
+        /* Ultimo passaggio (annulla / correggi) */
+        .last-entry { min-height: 30px; display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 4px; font-size: 0.85rem; color: var(--text-muted); }
+        .last-entry-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        .last-entry b { color: var(--text-main); }
+
+        /* Main, viste e Tabs */
         main { flex-grow: 1; padding: 1rem 0 3rem 0; }
+        .view-switch { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
+        .view-btn { flex: 1; padding: 0.6rem 0.25rem; background: var(--bg-surface); color: var(--text-muted); border: 1px solid var(--border-color); border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.85rem; }
+        .view-btn.active { background: var(--bg-surface-light); color: white; border-color: var(--accent); }
+
         .tabs { display: flex; gap: 0.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
         .tab { padding: 0.5rem 1rem; background: var(--bg-surface); color: var(--text-muted); border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer; font-size: 0.875rem; font-weight: bold; }
         .tab.active { background: var(--accent); color: white; border-color: var(--accent); }
 
         /* Classifica & Lap Selector */
-        .ranking-header { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px 8px 0 0; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; }
+        .ranking-header { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px 8px 0 0; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; gap: 0.75rem; flex-wrap: wrap; }
         .ranking-header h2 { font-size: 1.1rem; color: var(--text-main); }
-        
+
         .lap-badge-container { display: flex; align-items: center; background: var(--bg-surface-light); border-radius: 6px; overflow: hidden; margin-left: 0.5rem; }
         .lap-nav-btn { background: transparent; border: none; color: white; cursor: pointer; font-weight: bold; padding: 4px 10px; transition: background 0.2s, opacity 0.2s; font-size: 1rem; }
         .lap-nav-btn:hover:not(:disabled) { background: rgba(255,255,255,0.1); }
         .lap-nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
         .lap-display-text { padding: 4px 8px; color: white; font-weight: bold; min-width: 30px; text-align: center; border-left: 1px solid var(--border-color); border-right: 1px solid var(--border-color); }
 
+        .delay-badge { background: rgba(234, 88, 12, 0.15); color: #fdba74; border: 1px solid rgba(234, 88, 12, 0.4); border-radius: 4px; padding: 2px 6px; font-size: 0.75rem; margin-left: 0.5rem; white-space: nowrap; }
+        .header-tools { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+        .text-input { background: var(--bg-base); border: 1px solid var(--border-color); color: white; padding: 0.4rem 0.6rem; border-radius: 4px; outline: none; font-family: inherit; font-size: 0.9rem; }
+        .text-input:focus { border-color: var(--accent); }
+        .delay-input { width: 72px; text-align: center; }
+
         .table-container { background: var(--bg-base); border: 1px solid var(--border-color); border-top: none; border-radius: 0 0 8px 8px; overflow-x: auto; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
         table { width: 100%; border-collapse: collapse; min-width: 600px; text-align: left; }
         th { background: rgba(30, 41, 59, 0.5); color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; padding: 0.75rem; border-bottom: 1px solid var(--border-color); font-weight: 600; }
         td { padding: 0.75rem; border-bottom: 1px solid rgba(51, 65, 85, 0.5); }
         tr:hover td { background: rgba(30, 41, 59, 0.3); }
-        
+
         .row-leader { background: rgba(154, 52, 18, 0.1); border-left: 4px solid var(--accent); }
         .row-leader td { border-bottom-color: rgba(234, 88, 12, 0.2); }
         .text-center { text-align: center; }
@@ -106,6 +134,7 @@
         .name-last { font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; }
         .name-first { text-transform: capitalize; color: var(--text-muted); font-weight: normal; }
         .start-time { font-size: 0.65rem; color: var(--text-muted); display: block; margin-top: 2px; }
+        .old-time { text-decoration: line-through; color: var(--text-muted); font-size: 0.7rem; display: block; }
         .time-net { font-size: 1.1rem; color: var(--text-main); }
         .row-leader .time-net { color: #fba918; font-weight: bold; }
         .gap { font-weight: 600; color: var(--text-main); }
@@ -114,6 +143,10 @@
         .trend-down { color: var(--danger); font-weight: bold; display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
         .trend-flat { color: var(--text-muted); display: flex; justify-content: flex-end; }
         .icon { width: 16px; height: 16px; }
+        .row-actions { white-space: nowrap; text-align: right; }
+        .icon-btn { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 0.85rem; margin-left: 4px; }
+        .icon-btn:active { background: var(--bg-surface-light); }
+        .empty-row { padding: 2rem; color: var(--text-muted); text-align: center; }
 
         /* Animazioni Flash */
         @keyframes flashOk { 0% { background: var(--success); color: white; } 100% { background: transparent; } }
@@ -126,18 +159,78 @@
         /* Modals */
         .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: center; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.2s; padding: 1rem; }
         .modal-overlay.active { opacity: 1; pointer-events: auto; }
-        .modal-content { background: var(--bg-surface); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border-color); max-width: 400px; width: 100%; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5); transform: translateY(20px); transition: transform 0.2s; max-height: 90vh; overflow-y: auto; }
+        .modal-content { background: var(--bg-surface); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border-color); max-width: 420px; width: 100%; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5); transform: translateY(20px); transition: transform 0.2s; max-height: 90vh; overflow-y: auto; }
         .modal-overlay.active .modal-content { transform: translateY(0); }
         .modal-title { color: white; font-size: 1.25rem; font-weight: bold; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;}
-        
+        .modal-body { color: var(--text-muted); font-size: 0.9rem; line-height: 1.4; }
+        .modal-body ul { margin: 0.5rem 0 0.5rem 1.25rem; }
+        .modal-body .warn { color: #fca5a5; margin-top: 0.5rem; }
+
         /* Form inserimento manuale */
-        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.5rem; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.5rem; align-items: end; }
         .form-group { display: flex; flex-direction: column; gap: 0.25rem; }
         .form-group.full-width { grid-column: span 2; }
         .form-group label { font-size: 0.75rem; color: var(--text-muted); font-weight: bold; }
         .form-group input { background: var(--bg-base); border: 1px solid var(--border-color); color: white; padding: 0.5rem; border-radius: 4px; outline: none; font-family: inherit; }
         .form-group input:focus { border-color: var(--accent); }
         .modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem; }
+        .modal-actions .spacer { flex-grow: 1; }
+        .form-grid > * { min-width: 0; }
+        .form-group input, .form-group select { width: 100%; min-width: 0; }
+        .form-group select { background: var(--bg-base); border: 1px solid var(--border-color); color: white; padding: 0.5rem; border-radius: 4px; outline: none; font-family: inherit; }
+
+        /* Modalità test */
+        .modal-wide { max-width: 560px; }
+        .test-row { display: grid; grid-template-columns: 72px 1fr 84px; gap: 0.35rem; padding: 0.5rem; border: 1px solid var(--border-color); border-radius: 6px; margin-bottom: 0.5rem; background: var(--bg-base); }
+        .test-row input, .test-row select { background: var(--bg-surface); border: 1px solid var(--border-color); color: white; padding: 0.45rem; border-radius: 4px; font-family: inherit; min-width: 0; outline: none; font-size: 0.9rem; }
+        .test-row input:focus, .test-row select:focus { border-color: var(--accent); }
+        .test-row .icon-btn { margin: 0; }
+        .check-row { display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem; color: var(--text-muted); margin-top: 0.75rem; }
+        .test-summary { font-size: 0.8rem; color: var(--text-muted); text-align: center; margin: 0.5rem 0; min-height: 1.2em; }
+
+        /* Atleta di riferimento */
+        .row-ref { background: rgba(56, 189, 248, 0.08); box-shadow: inset 4px 0 0 #38bdf8; }
+        .row-ref .gap { color: #38bdf8; }
+        #refBadge { width: 100%; order: 3; }
+        .ref-bar { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+        .ref-chip { background: transparent; color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 999px; padding: 3px 10px; font-size: 0.75rem; cursor: pointer; white-space: nowrap; font-weight: bold; }
+        .ref-chip.base { background: #0284c7; color: white; border-color: #0284c7; }
+        .ref-chip.absent { opacity: 0.45; }
+        .ref-chip.toggle { color: var(--text-muted); border-color: var(--border-color); }
+        .ref-chip.toggle.base { background: var(--bg-surface-light); color: white; }
+        .ranking-hint { font-size: 0.7rem; color: var(--text-muted); }
+        #rankingTableBody tr { cursor: pointer; }
+
+        /* Prossime partenze */
+        .upcoming { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem 1rem; margin-top: 1rem; }
+        .upcoming h3 { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.5rem; }
+        .upcoming-row { display: flex; gap: 0.75rem; align-items: baseline; padding: 0.35rem 0; border-top: 1px solid rgba(51, 65, 85, 0.5); }
+        .upcoming-row:first-of-type { border-top: none; }
+        .countdown { font-size: 1.1rem; font-weight: bold; color: #fba918; min-width: 70px; }
+        .upcoming-row.soon .countdown { color: var(--danger); }
+        .upcoming-names { font-size: 0.85rem; color: var(--text-main); }
+        .upcoming-names small { color: var(--text-muted); }
+
+        /* Sync orologio */
+        .sync-clock { text-align: center; font-size: 2rem; font-weight: bold; color: white; margin: 0.75rem 0; }
+        .offset-sync-btn { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); border-radius: 4px; font-size: 0.65rem; padding: 1px 6px; cursor: pointer; margin-top: 2px; }
+
+        /* Layout compatto per telefono */
+        .show-sm { display: none !important; }
+        @media (max-width: 640px) {
+            table { min-width: 0; }
+            th, td { padding: 0.55rem 0.35rem; }
+            .hide-sm { display: none !important; }
+            .show-sm { display: inline-block !important; }
+            .gap-sm.show-sm { display: block !important; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+            .row-ref .gap-sm { color: #38bdf8 !important; }
+            .time-net { font-size: 0.95rem; }
+            .name-last { letter-spacing: 0; }
+            .bib-badge.show-sm { margin-right: 4px; font-size: 0.75rem; }
+            .trend-up, .trend-down, .trend-flat { font-size: 0.75rem; }
+            .icon { width: 13px; height: 13px; }
+            .pos { font-size: 0.9rem; }
+        }
     </style>
 </head>
 <body>
@@ -148,10 +241,10 @@
                 <h1>Coach<span>Tracker</span></h1>
                 <div class="subtitle">Inserimento pettorali e distacchi (Offline)</div>
             </div>
-            
+
             <div class="controls">
                 <div style="display: flex; gap: 0.5rem;">
-                    <button onclick="showResetModal()" class="btn btn-icon-only" style="background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3);" title="Azzera Gara">
+                    <button onclick="showResetModal()" class="btn btn-icon-only btn-ghost-danger" title="Azzera Gara">
                         <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                     </button>
                     <button onclick="exportCSV()" class="btn btn-icon-only" style="background: rgba(34, 197, 94, 0.1); color: var(--success); border: 1px solid rgba(34, 197, 94, 0.3);" title="Esporta CSV Dati">
@@ -159,18 +252,28 @@
                     </button>
                 </div>
 
-                <div class="offset-box">
-                    <label>OFFSET (sec)</label>
-                    <input type="number" id="timeOffset" value="0" class="mono" onchange="updateOffset()">
+                <div style="display: flex; gap: 0.5rem;">
+                    <div class="offset-box">
+                        <label>OFFSET (sec)</label>
+                        <input type="number" id="timeOffset" value="0" step="0.1" class="mono" onchange="updateOffset()">
+                        <button class="offset-sync-btn" onclick="showSyncModal()" title="Calcola l'offset dall'ora del cronometro ufficiale">⏱ SYNC</button>
+                    </div>
+                    <div class="offset-box" title="Ritardo applicato a tutte le partenze. Formato: minuti (5) oppure m:ss (5:30), anche negativo">
+                        <label>RITARDO GARA</label>
+                        <input type="text" id="globalDelay" value="0:00" class="mono" autocomplete="off" onchange="updateGlobalDelay()">
+                    </div>
                 </div>
 
                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end;">
-                    <button onclick="showManualEntryModal()" class="btn btn-secondary">
+                    <button onclick="showAthleteModal()" class="btn btn-secondary">
                         ✍️ Setup Manuale
                     </button>
-                    <input type="file" id="jsonFileInput" accept=".json" style="display:none" onchange="importJSON(event)">
-                    <button onclick="document.getElementById('jsonFileInput').click()" class="btn btn-secondary">
-                        📁 Importa JSON
+                    <button onclick="showTestModal()" class="btn btn-secondary">
+                        🧪 Modalità Test
+                    </button>
+                    <input type="file" id="importFileInput" accept=".json,.pdf,application/json,application/pdf" style="display:none" onchange="handleImportFile(event)">
+                    <button id="importBtn" onclick="document.getElementById('importFileInput').click()" class="btn btn-secondary">
+                        📁 Importa PDF / JSON
                     </button>
                 </div>
             </div>
@@ -185,60 +288,212 @@
             </form>
             <div id="livePreview"></div>
             <div id="feedbackMsg"></div>
+            <div id="lastEntry" class="last-entry"></div>
         </div>
     </section>
 
     <main>
         <div class="container">
-            <div id="categoryTabs" class="tabs"></div>
-            
-            <div class="ranking-header">
-                <h2 id="activeCatTitle">Nessuna categoria caricata</h2>
-                <div class="subtitle" style="color:var(--text-main); display: flex; align-items: center;">
-                    Giro: 
-                    <div class="lap-badge-container">
-                        <button id="lapPrevBtn" class="lap-nav-btn" onclick="changeLapView(-1)">&lt;</button>
-                        <span id="currentLapDisplay" class="lap-display-text">-</span>
-                        <button id="lapNextBtn" class="lap-nav-btn" onclick="changeLapView(1)">&gt;</button>
-                    </div>
-                </div>
+            <div class="view-switch">
+                <button class="view-btn" data-view="ranking" onclick="switchView('ranking')">🏆 Classifica</button>
+                <button class="view-btn" data-view="startlist" onclick="switchView('startlist')">📋 Start List</button>
+                <button class="view-btn" data-view="passages" onclick="switchView('passages')">⏱️ Passaggi</button>
             </div>
 
-            <div class="table-container">
-                <table>
-                    <thead>
-                        <tr>
-                            <th class="text-center" style="width: 60px;">Pos</th>
-                            <th class="text-center" style="width: 70px;">Pett</th>
-                            <th>Atleta</th>
-                            <th class="text-right">Tempo Netto</th>
-                            <th class="text-right">Distacco</th>
-                            <th class="text-right">Trend</th>
-                        </tr>
-                    </thead>
-                    <tbody id="rankingTableBody">
-                        <tr><td colspan="6" class="text-center" style="padding: 3rem; color: var(--text-muted);">In attesa di dati...</td></tr>
-                    </tbody>
-                </table>
-            </div>
+            <div id="categoryTabs" class="tabs"></div>
+
+            <!-- Classifica -->
+            <section id="view-ranking">
+                <div class="ranking-header">
+                    <h2><span id="activeCatTitle">Nessuna categoria caricata</span><span id="rankingDelayBadge"></span></h2>
+                    <span id="refBadge"></span>
+                    <div class="subtitle" style="color:var(--text-main); display: flex; align-items: center;">
+                        Giro:
+                        <div class="lap-badge-container">
+                            <button id="lapPrevBtn" class="lap-nav-btn" onclick="changeLapView(-1)">&lt;</button>
+                            <span id="currentLapDisplay" class="lap-display-text">-</span>
+                            <button id="lapNextBtn" class="lap-nav-btn" onclick="changeLapView(1)">&gt;</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="text-center" style="width: 44px;">Pos</th>
+                                <th class="text-center hide-sm" style="width: 70px;">Pett</th>
+                                <th>Atleta</th>
+                                <th class="text-right">Tempo<span class="hide-sm"> Netto</span></th>
+                                <th class="text-right hide-sm" id="gapHeader">Distacco</th>
+                                <th class="text-right">Trend</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rankingTableBody">
+                            <tr><td colspan="6" class="empty-row" style="padding: 3rem;">In attesa di dati...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Start List -->
+            <section id="view-startlist" class="hidden">
+                <div id="upcomingPanel" class="upcoming hidden"></div>
+                <div class="ranking-header">
+                    <h2 id="startlistTitle">Start List</h2>
+                    <div class="header-tools">
+                        <label class="subtitle" for="categoryDelay" title="Si somma al ritardo gara. Formato: minuti (5) oppure m:ss (5:30)">Ritardo categoria</label>
+                        <input type="text" id="categoryDelay" class="text-input mono delay-input" value="0:00" autocomplete="off" onchange="updateCategoryDelay()">
+                        <input type="search" id="startlistSearch" class="text-input" placeholder="Cerca pett. o nome" autocomplete="off" oninput="updateStartlistFilter()">
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="text-center" style="width: 70px;">Pett</th>
+                                <th>Atleta</th>
+                                <th class="text-center hide-sm">Anno</th>
+                                <th class="text-right">Partenza</th>
+                                <th class="text-center">Giri</th>
+                                <th class="text-right"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="startlistTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Passaggi -->
+            <section id="view-passages" class="hidden">
+                <div class="ranking-header">
+                    <h2>Passaggi registrati</h2>
+                    <span id="passagesCount" class="subtitle"></span>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Ora</th>
+                                <th class="text-center" style="width: 70px;">Pett</th>
+                                <th>Atleta</th>
+                                <th class="text-center">Giro</th>
+                                <th class="text-right hide-sm">Tempo Netto</th>
+                                <th class="text-right"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="passagesTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
         </div>
     </main>
 
-    <div id="resetModal" class="modal-overlay">
-        <div class="modal-content" style="text-align: center;">
-            <div class="modal-title" style="color: var(--danger); border: none;">⚠️ Attenzione</div>
-            <p style="color: var(--text-muted); margin-bottom: 1.5rem; font-size: 0.9rem;">Vuoi azzerare l'app per una nuova gara? Tutti i dati verranno eliminati.</p>
-            <div class="modal-actions" style="justify-content: center;">
-                <button onclick="hideResetModal()" class="btn btn-secondary" style="flex: 1;">Annulla</button>
-                <button onclick="executeReset()" class="btn" style="background: var(--danger); color: white; flex: 1;">Azzera Tutto</button>
+    <!-- Conferma generica -->
+    <div id="confirmModal" class="modal-overlay">
+        <div class="modal-content">
+            <div id="confirmTitle" class="modal-title"></div>
+            <div id="confirmBody" class="modal-body"></div>
+            <div class="modal-actions">
+                <button onclick="hideConfirmModal()" class="btn btn-secondary" style="flex: 1;">Annulla</button>
+                <button id="confirmBtn" onclick="runConfirmAction()" class="btn btn-danger" style="flex: 1;">Conferma</button>
             </div>
         </div>
     </div>
 
+    <!-- Modalità test: start list generata da elenco atleti -->
+    <div id="testModal" class="modal-overlay">
+        <div class="modal-content modal-wide">
+            <div class="modal-title">🧪 Modalità Test</div>
+            <div class="modal-body" style="margin-bottom: 0.75rem;">Inserisci gli atleti (pettorale e/o nome; anno, sesso e categoria facoltativi): l'ordine di partenza viene creato in automatico.</div>
+            <div class="form-grid" style="margin-bottom: 1rem;" oninput="saveTestDraft()" onchange="saveTestDraft()">
+                <div class="form-group">
+                    <label>Disciplina (categorie FISI)</label>
+                    <select id="testDiscipline" onchange="refreshTestCategoryOptions()">
+                        <option value="fondo">Sci di fondo</option>
+                        <option value="biathlon">Biathlon</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Categoria predefinita</label>
+                    <select id="testDefaultCat"></select>
+                </div>
+                <div class="form-group">
+                    <label>Prima partenza</label>
+                    <input type="text" id="testStart" class="mono" autocomplete="off" placeholder="HH:MM:SS">
+                </div>
+                <div class="form-group">
+                    <label>Intervallo (s, 0 = in linea)</label>
+                    <input type="number" id="testInterval" min="0" value="30" inputmode="numeric">
+                </div>
+                <div class="form-group">
+                    <label>Primo pettorale automatico</label>
+                    <input type="number" id="testFirstBib" min="1" value="1" inputmode="numeric">
+                </div>
+                <div class="form-group">
+                    <label>Ordine di partenza</label>
+                    <select id="testOrder">
+                        <option value="list">Come inserito</option>
+                        <option value="random">Casuale</option>
+                        <option value="category">Per categoria (dai più giovani)</option>
+                    </select>
+                </div>
+            </div>
+            <div id="testRows" oninput="onTestRowsInput()" onchange="onTestRowsInput()"></div>
+            <button type="button" class="btn btn-secondary" onclick="addTestRow(true)" style="width: 100%;">+ Aggiungi atleta</button>
+            <label class="check-row"><input type="checkbox" id="testAppend"> Aggiungi alla start list attuale invece di sostituirla</label>
+            <div id="testSummary" class="test-summary"></div>
+            <div class="modal-actions">
+                <button type="button" onclick="clearTestRows()" class="btn btn-ghost-danger">Svuota</button>
+                <span class="spacer"></span>
+                <button type="button" onclick="hideTestModal()" class="btn btn-secondary">Chiudi</button>
+                <button type="button" onclick="generateTestStartList()" class="btn btn-primary">Crea ordine</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sync offset con cronometro ufficiale -->
+    <div id="syncModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-title">Sincronizza con l'ora ufficiale</div>
+            <div class="modal-body">Scrivi un orario di poco avanti e premi <b>ADESSO</b> nell'istante esatto in cui il cronometro ufficiale lo segna.</div>
+            <div class="form-group" style="margin-top: 1rem;">
+                <label>Ora ufficiale da attendere</label>
+                <input type="text" id="syncTime" class="mono" autocomplete="off" placeholder="HH:MM:SS" style="font-size: 1.2rem; text-align: center;">
+            </div>
+            <div class="subtitle" style="text-align: center; margin-top: 0.75rem;">Ora attuale dell'app (offset incluso)</div>
+            <div id="syncClock" class="sync-clock mono">--:--:--</div>
+            <div class="modal-actions">
+                <button type="button" onclick="hideSyncModal()" class="btn btn-secondary">Chiudi</button>
+                <button type="button" onclick="applySync()" class="btn btn-primary" style="flex: 1; font-size: 1.2rem; padding: 0.9rem;">ADESSO</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Correzione pettorale di un passaggio -->
+    <div id="fixLapModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-title">Correggi pettorale</div>
+            <div id="fixLapInfo" class="modal-body" style="margin-bottom: 1rem;"></div>
+            <form onsubmit="saveFixedLap(event)">
+                <div class="form-group">
+                    <label>Pettorale corretto *</label>
+                    <input type="number" id="fixLapBib" class="mono" required autocomplete="off" inputmode="numeric" oninput="updateFixLapPreview()">
+                </div>
+                <div id="fixLapPreview" style="min-height: 22px; margin-top: 8px; font-size: 0.9rem; font-weight: bold;"></div>
+                <div class="modal-actions">
+                    <button type="button" onclick="hideFixLapModal()" class="btn btn-secondary">Chiudi</button>
+                    <button type="submit" class="btn btn-primary">Sposta passaggio</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Inserimento / modifica atleta -->
     <div id="manualEntryModal" class="modal-overlay">
         <div class="modal-content">
-            <div class="modal-title">Aggiungi Atleta in StartList</div>
-            
+            <div id="athleteModalTitle" class="modal-title">Aggiungi Atleta in StartList</div>
+
             <form onsubmit="saveManualAthlete(event)">
                 <div class="form-grid">
                     <div class="form-group">
@@ -259,18 +514,21 @@
                     </div>
                     <div class="form-group">
                         <label>Categoria *</label>
-                        <input type="text" id="manCat" required autocomplete="off" placeholder="es. MASCHILE">
+                        <input type="text" id="manCat" required autocomplete="off" placeholder="es. MASCHILE" list="categoryOptions">
+                        <datalist id="categoryOptions"></datalist>
                     </div>
                     <div class="form-group">
                         <label>Ora Partenza *</label>
-                        <input type="text" id="manTime" required autocomplete="off" placeholder="HH:MM:SS" pattern="[0-9]{1,2}:[0-9]{2}:[0-9]{2}" title="Formato richiesto: HH:MM:SS">
+                        <input type="text" id="manTime" required autocomplete="off" placeholder="HH:MM:SS" pattern="[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?" title="Formato richiesto: HH:MM:SS (o HH:MM)">
                     </div>
                 </div>
-                
+
                 <div id="manFeedback" style="height: 20px; font-size: 0.8rem; text-align: center; margin-bottom: 10px; color: var(--success); font-weight: bold;"></div>
 
                 <div class="modal-actions">
-                    <button type="button" onclick="hideManualEntryModal()" class="btn btn-secondary">Chiudi</button>
+                    <button type="button" id="manDeleteBtn" onclick="askDeleteAthlete()" class="btn btn-ghost-danger hidden">Elimina</button>
+                    <span class="spacer"></span>
+                    <button type="button" onclick="hideAthleteModal()" class="btn btn-secondary">Chiudi</button>
                     <button type="submit" class="btn btn-primary">Salva Atleta</button>
                 </div>
             </form>
@@ -278,13 +536,41 @@
     </div>
 
     <script>
-        let athletesMap = new Map(); 
+        const STORAGE_ATHLETES = 'coachTracker_athletes';
+        const STORAGE_SETTINGS = 'coachTracker_settings';
+        // pdf.js is fetched only when a PDF is imported, the rest of the app stays offline
+        const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
+
+        let athletesMap = new Map();
         let categoriesList = [];
         let activeCategory = null;
-        let globalOffsetMs = 0; 
-        
-        // Nuova variabile di stato per gestire la visualizzazione del giro
-        let selectedLapView = null; 
+        let activeView = 'ranking';
+        let selectedLapView = null;
+        const MAX_FOLLOWED = 5;
+        const STORAGE_TEST_DRAFT = 'coachTracker_testDraft';
+        // FISI 2026/27 age classes: fondo art. 4.1.1, biathlon art. 6.1.2 (maxAge = age reached in the season's second year)
+        const FISI_CATEGORIES = {
+            fondo: [
+                { name: 'U8', maxAge: 8 }, { name: 'U10', maxAge: 10 }, { name: 'U12', maxAge: 12 },
+                { name: 'U14 Ragazzi', maxAge: 14 }, { name: 'U16 Allievi', maxAge: 16 }, { name: 'U18 Aspiranti', maxAge: 18 },
+                { name: 'U20 Juniores', maxAge: 20 }, { name: 'U23', maxAge: 23 }, { name: 'Seniores', maxAge: Infinity }
+            ],
+            biathlon: [
+                { name: 'Baby U9', maxAge: 9 }, { name: 'Cuccioli U11', maxAge: 11 }, { name: 'Ragazzi U13', maxAge: 13 },
+                { name: 'Allievi U15', maxAge: 15 }, { name: 'Aspiranti U17', maxAge: 17 }, { name: 'Giovani U19', maxAge: 19 },
+                { name: 'Juniores U21', maxAge: 21 }, { name: 'Seniores', maxAge: Infinity }
+            ]
+        };
+        const DUPLICATE_WINDOW_MS = 20000;  // same bib again within this window asks for confirmation
+        const defaultSettings = () => ({ offsetSec: 0, globalDelaySec: 0, categoryDelaySec: {}, followByCategory: {}, gapBaseByCategory: {}, onlyFollowed: false });
+        let settings = defaultSettings();
+        let wakeLock = null;
+        let syncTimer = null;
+        let editingBib = null;      // bib open in the athlete modal, null when adding
+        let fixingLap = null;       // { bib, timestamp } of the passage being corrected
+        let confirmAction = null;
+        let feedbackTimer = null;
+        let pdfjsPromise = null;
 
         const feedbackEl = document.getElementById('feedbackMsg');
         const bibInput = document.getElementById('bibInput');
@@ -294,94 +580,114 @@
         const svgDown = `<svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path></svg>`;
 
         window.onload = () => {
-            const savedData = localStorage.getItem('coachTracker_athletes');
+            const savedData = localStorage.getItem(STORAGE_ATHLETES);
             if (savedData) {
                 try {
                     const parsed = JSON.parse(savedData);
-                    parsed.forEach(a => athletesMap.set(a.pettorale, a));
-                    extractCategories();
+                    parsed.forEach(a => { a.laps = a.laps || []; athletesMap.set(a.pettorale, a); });
                 } catch(e) { console.error("Errore lettura cache"); }
             }
+            const savedSettings = localStorage.getItem(STORAGE_SETTINGS);
+            if (savedSettings) {
+                try { settings = { ...defaultSettings(), ...JSON.parse(savedSettings) }; }
+                catch(e) { console.error("Errore lettura impostazioni"); }
+            }
+            document.getElementById('timeOffset').value = settings.offsetSec;
+            document.getElementById('globalDelay').value = formatDelay(settings.globalDelaySec);
+            switchView('ranking');
+            extractCategories();
             bibInput.focus();
+
+            // Countdowns of the upcoming starts
+            setInterval(() => { if (activeView === 'startlist') renderUpcoming(); }, 1000);
+
+            requestWakeLock();
+            if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+                navigator.serviceWorker.register('sw.js').catch(err => console.warn("Service worker non registrato", err));
+            }
         };
 
-        function showManualEntryModal() {
-            bibInput.blur();
-            document.getElementById('manualEntryModal').classList.add('active');
-            document.getElementById('manBib').focus();
+        // ---------- Screen always on during the race ----------
+
+        async function requestWakeLock() {
+            if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+            if (wakeLock && !wakeLock.released) return;
+            try { wakeLock = await navigator.wakeLock.request('screen'); }
+            catch (e) { wakeLock = null; } // denied or unsupported, retried on next tap
+        }
+        document.addEventListener('visibilitychange', requestWakeLock);
+        // Some browsers grant it only after a user gesture
+        document.addEventListener('click', requestWakeLock);
+
+        // ---------- Helpers ----------
+
+        function esc(value) {
+            return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
 
-        function hideManualEntryModal() {
-            document.getElementById('manualEntryModal').classList.remove('active');
-            document.getElementById('manFeedback').innerText = "";
-            bibInput.focus();
+        function athleteNameHtml(a) {
+            return `<span class="name-last">${esc(a.cognome)}</span> <span class="name-first">${esc(a.nome)}</span>`;
         }
 
-        function saveManualAthlete(event) {
-            event.preventDefault();
-            
-            const bib = parseInt(document.getElementById('manBib').value);
-            let last = document.getElementById('manLast').value.trim().toUpperCase();
-            let first = document.getElementById('manFirst').value.trim();
-            const cat = document.getElementById('manCat').value.trim();
-            const time = document.getElementById('manTime').value.trim();
-            const yearStr = document.getElementById('manYear').value;
-            const year = yearStr ? parseInt(yearStr) : 0;
-
-            if (!last && !first) { last = "ATLETA"; }
-
-            const timeParts = time.split(':');
-            const safeTime = `${timeParts[0].padStart(2, '0')}:${timeParts[1]}:${timeParts[2]}`;
-
-            let isUpdate = athletesMap.has(bib);
-            const existingLaps = isUpdate ? athletesMap.get(bib).laps : [];
-            
-            athletesMap.set(bib, {
-                pettorale: bib,
-                cognome: last,
-                nome: first,
-                anno_nascita: year,
-                ora_partenza: safeTime,
-                categoria: cat,
-                laps: existingLaps
-            });
-
-            saveData();
-            extractCategories();
-
-            const fbk = document.getElementById('manFeedback');
-            fbk.innerText = isUpdate ? `Pettorale ${bib} aggiornato!` : `Pettorale ${bib} inserito!`;
-            fbk.style.opacity = 1;
-            setTimeout(() => fbk.style.opacity = 0, 2000);
-
-            document.getElementById('manBib').value = '';
-            document.getElementById('manLast').value = '';
-            document.getElementById('manFirst').value = '';
-            document.getElementById('manBib').focus();
-        }
-
-        bibInput.addEventListener('input', (e) => {
-            const val = e.target.value.trim();
-            if (!val) { livePreviewEl.innerHTML = ''; return; }
-            const bib = parseInt(val);
+        function athletePreviewHtml(bib) {
             const athlete = athletesMap.get(bib);
-            if (athlete) {
-                livePreviewEl.innerHTML = `<span style="color: #fff; text-transform: uppercase;">${athlete.cognome}</span> <span style="color: #94a3b8; text-transform: capitalize;">${athlete.nome}</span> <span style="color: var(--accent); font-size: 0.75rem; margin-left: 8px;">(${athlete.categoria})</span>`;
-            } else {
-                livePreviewEl.innerHTML = `<span style="color: var(--danger); font-size: 0.9rem; opacity: 0.8;">Pettorale non in StartList</span>`;
-            }
-        });
-
-        function updateOffset() {
-            const sec = parseInt(document.getElementById('timeOffset').value) || 0;
-            globalOffsetMs = sec * 1000;
+            if (!athlete) return `<span style="color: var(--danger); font-size: 0.9rem; opacity: 0.8;">Pettorale non in StartList</span>`;
+            return `<span style="color: #fff; text-transform: uppercase;">${esc(athlete.cognome)}</span> <span style="color: #94a3b8; text-transform: capitalize;">${esc(athlete.nome)}</span> <span style="color: var(--accent); font-size: 0.75rem; margin-left: 8px;">(${esc(athlete.categoria)})</span>`;
         }
 
-        function getTodayStartTimestamp(timeStr) {
-            const [hours, minutes, seconds] = timeStr.split(':').map(Number);
-            const d = new Date();
+        function saveData() {
+            localStorage.setItem(STORAGE_ATHLETES, JSON.stringify(Array.from(athletesMap.values())));
+        }
+
+        function saveSettings() {
+            localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
+        }
+
+        // ---------- Time & delays ----------
+
+        // Accepts "5" (minutes), "5:30" (m:ss), "1:05:00" (h:mm:ss), optional sign; null if invalid
+        function parseDelay(str) {
+            str = String(str).trim().replace(',', '.');
+            if (!str) return 0;
+            const negative = str.startsWith('-');
+            const parts = str.replace(/^[+-]/, '').split(':');
+            if (parts.length > 3 || parts.some(p => p === '' || isNaN(p))) return null;
+            let sec = parts.reduce((acc, p) => acc * 60 + Number(p), 0);
+            if (parts.length === 1) sec *= 60;
+            sec = Math.round(sec);
+            return negative ? -sec : sec;
+        }
+
+        function formatDelay(sec) {
+            const abs = Math.abs(sec);
+            const h = Math.floor(abs / 3600);
+            const m = Math.floor((abs % 3600) / 60);
+            const s = abs % 60;
+            const body = h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+            return (sec < 0 ? '-' : sec > 0 ? '+' : '') + body;
+        }
+
+        function totalDelaySec(category) {
+            return settings.globalDelaySec + (settings.categoryDelaySec[category] || 0);
+        }
+
+        // Effective start (scheduled time + delays) on the day of refTs
+        function startTimestamp(athlete, refTs) {
+            const [hours, minutes, seconds] = athlete.ora_partenza.split(':').map(Number);
+            const d = refTs !== undefined ? new Date(refTs) : new Date();
             d.setHours(hours, minutes, seconds, 0);
-            return d.getTime();
+            return d.getTime() + totalDelaySec(athlete.categoria) * 1000;
+        }
+
+        // Net time is derived from the raw timestamp, so delay changes apply retroactively
+        function lapNet(athlete, lapIndex) {
+            const ts = athlete.laps[lapIndex].timestamp;
+            return ts - startTimestamp(athlete, ts);
+        }
+
+        function formatClock(ts) {
+            const d = new Date(ts);
+            return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
         }
 
         function formatTimeGap(ms) {
@@ -398,96 +704,785 @@
         }
 
         function formatNetTime(ms) {
+            const sign = ms < 0 ? '-' : '';
+            ms = Math.abs(ms);
             const minutes = Math.floor(ms / 60000);
             const seconds = Math.floor((ms % 60000) / 1000);
             const tenths = Math.floor((ms % 1000) / 100);
-            return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${tenths}`;
+            return `${sign}${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${tenths}`;
         }
 
-        function importJSON(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const importedData = JSON.parse(e.target.result);
-                    athletesMap.clear();
-                    for (const [categoryName, athletes] of Object.entries(importedData)) {
-                        athletes.forEach(a => {
-                            athletesMap.set(a.pettorale, { ...a, categoria: categoryName, laps: [] });
-                        });
-                    }
-                    saveData();
-                    extractCategories();
-                    showFeedback("StartList importata con successo!", true);
-                    event.target.value = ''; 
-                } catch (error) { alert("Errore nella lettura del file JSON."); }
+        function officialNow() {
+            return Date.now() + settings.offsetSec * 1000;
+        }
+
+        function updateOffset() {
+            settings.offsetSec = Math.round((parseFloat(document.getElementById('timeOffset').value) || 0) * 10) / 10;
+            document.getElementById('timeOffset').value = settings.offsetSec;
+            saveSettings();
+            renderAll();
+        }
+
+        function showSyncModal() {
+            // Suggest the next 10 s mark at least 15 s ahead
+            const target = Math.ceil((officialNow() + 15000) / 10000) * 10000;
+            document.getElementById('syncTime').value = formatClock(target);
+            const tick = () => {
+                const now = officialNow();
+                document.getElementById('syncClock').innerText = `${formatClock(now)}.${Math.floor((now % 1000) / 100)}`;
             };
-            reader.readAsText(file);
+            tick();
+            clearInterval(syncTimer);
+            syncTimer = setInterval(tick, 100);
+            bibInput.blur();
+            document.getElementById('syncModal').classList.add('active');
         }
 
-        function extractCategories() {
-            const cats = new Set();
-            athletesMap.forEach(a => cats.add(a.categoria));
-            categoriesList = Array.from(cats).sort();
-            
-            selectedLapView = null; // Reset visuale giro
+        function hideSyncModal() {
+            clearInterval(syncTimer);
+            document.getElementById('syncModal').classList.remove('active');
+            bibInput.focus();
+        }
 
-            if (categoriesList.length > 0) {
-                if (!activeCategory || !categoriesList.includes(activeCategory)) {
-                    activeCategory = categoriesList[0];
-                }
-                renderTabs();
-                renderRanking();
-            } else {
-                activeCategory = null;
-                renderTabs();
-                renderRanking();
+        function applySync() {
+            const pressedAt = Date.now();
+            const match = document.getElementById('syncTime').value.trim().match(/^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/);
+            if (!match) { showFeedback("Ora non valida: usa HH:MM:SS", false); return; }
+            const d = new Date(pressedAt);
+            d.setHours(+match[1], +match[2], +(match[3] || 0), 0);
+            const offsetSec = Math.round((d.getTime() - pressedAt) / 100) / 10;
+            if (Math.abs(offsetSec) > 3 * 3600) { showFeedback("Offset oltre 3 ore: controlla l'ora inserita", false); return; }
+            settings.offsetSec = offsetSec;
+            document.getElementById('timeOffset').value = offsetSec;
+            saveSettings();
+            hideSyncModal();
+            renderAll();
+            showFeedback(`Offset sincronizzato: ${offsetSec > 0 ? '+' : ''}${offsetSec} s`, true);
+        }
+
+        function updateGlobalDelay() {
+            const el = document.getElementById('globalDelay');
+            const sec = parseDelay(el.value);
+            if (sec === null) {
+                showFeedback("Ritardo non valido: usa minuti (5) o m:ss (5:30)", false);
+                el.value = formatDelay(settings.globalDelaySec);
+                return;
             }
+            settings.globalDelaySec = sec;
+            el.value = formatDelay(sec);
+            saveSettings();
+            renderAll();
+            showFeedback(sec === 0 ? "Ritardo gara rimosso" : `Ritardo gara: ${formatDelay(sec)}`, true);
         }
 
-        function saveData() {
-            localStorage.setItem('coachTracker_athletes', JSON.stringify(Array.from(athletesMap.values())));
+        function updateCategoryDelay() {
+            if (!activeCategory) return;
+            const el = document.getElementById('categoryDelay');
+            const sec = parseDelay(el.value);
+            if (sec === null) {
+                showFeedback("Ritardo non valido: usa minuti (5) o m:ss (5:30)", false);
+                el.value = formatDelay(settings.categoryDelaySec[activeCategory] || 0);
+                return;
+            }
+            if (sec === 0) delete settings.categoryDelaySec[activeCategory];
+            else settings.categoryDelaySec[activeCategory] = sec;
+            saveSettings();
+            renderAll();
+            showFeedback(`Ritardo ${activeCategory}: ${formatDelay(sec)}`, true);
         }
+
+        // ---------- Recording passages ----------
+
+        bibInput.addEventListener('input', (e) => {
+            const val = e.target.value.trim();
+            livePreviewEl.innerHTML = val ? athletePreviewHtml(parseInt(val)) : '';
+        });
 
         function recordSplit(event) {
-            event.preventDefault(); 
+            event.preventDefault();
             const bib = parseInt(bibInput.value);
-            bibInput.value = ''; 
+            bibInput.value = '';
             livePreviewEl.innerHTML = '';
             bibInput.focus();
 
             if (isNaN(bib)) return;
             const athlete = athletesMap.get(bib);
-            
+
             if (!athlete) {
                 showFeedback(`PETTORALE ${bib} NON TROVATO!`, false);
                 return;
             }
 
-            const currentOfficialTime = Date.now() + globalOffsetMs;
-            const startTimestamp = getTodayStartTimestamp(athlete.ora_partenza);
-            
-            if (currentOfficialTime < startTimestamp) {
-                showFeedback(`Il pettorale ${bib} non è ancora partito!`, false);
+            // Time is taken at submit, even if a confirmation follows
+            const currentOfficialTime = officialNow();
+            const startTs = startTimestamp(athlete, currentOfficialTime);
+
+            if (currentOfficialTime < startTs) {
+                showFeedback(`Il pettorale ${bib} parte alle ${formatClock(startTs)}`, false);
                 return;
             }
 
-            const netTime = currentOfficialTime - startTimestamp;
-            athlete.laps.push({ netTime: netTime, timestamp: currentOfficialTime });
-            
+            const lastLap = athlete.laps[athlete.laps.length - 1];
+            if (lastLap && currentOfficialTime - lastLap.timestamp < DUPLICATE_WINDOW_MS) {
+                const ago = Math.round((currentOfficialTime - lastLap.timestamp) / 1000);
+                showConfirmModal({
+                    title: "Possibile doppio inserimento",
+                    html: `<b>${bib}</b> ${athleteNameHtml(athlete)} è già stato registrato <b>${ago} s fa</b> (giro ${athlete.laps.length}).<br>Registrare un nuovo giro alle ${formatClock(currentOfficialTime)}?`,
+                    confirmLabel: "Registra comunque",
+                    danger: false,
+                    onConfirm: () => addLap(athlete, currentOfficialTime)
+                });
+                showFeedback(`Pettorale ${bib} già registrato ${ago} s fa`, false);
+                return;
+            }
+
+            addLap(athlete, currentOfficialTime);
+        }
+
+        function addLap(athlete, timestamp) {
+            athlete.laps.push({ timestamp });
+            athlete.laps.sort((a, b) => a.timestamp - b.timestamp);
+
             // Forza la visuale sull'ultimo giro inserito
             selectedLapView = null;
 
             saveData();
-            showFeedback(`Pettorale ${bib} Registrato (Giro ${athlete.laps.length})`, true);
-            
+            showFeedback(`Pettorale ${athlete.pettorale} Registrato (Giro ${athlete.laps.length})`, true);
+
             if (activeCategory !== athlete.categoria) {
                 activeCategory = athlete.categoria;
-                renderTabs();
             }
-            renderRanking();
+            renderAll();
         }
+
+        function allPassages() {
+            const list = [];
+            athletesMap.forEach(a => a.laps.forEach((lap, i) => list.push({ athlete: a, lapNumber: i + 1, timestamp: lap.timestamp })));
+            return list.sort((x, y) => y.timestamp - x.timestamp);
+        }
+
+        function findLap(bib, timestamp) {
+            const athlete = athletesMap.get(bib);
+            if (!athlete) return null;
+            const index = athlete.laps.findIndex(l => l.timestamp === timestamp);
+            return index === -1 ? null : { athlete, index };
+        }
+
+        function askDeleteLap(bib, timestamp) {
+            const found = findLap(bib, timestamp);
+            if (!found) return;
+            const { athlete, index } = found;
+            showConfirmModal({
+                title: "Annulla passaggio",
+                html: `Eliminare il passaggio del pettorale <b>${bib}</b> ${athleteNameHtml(athlete)}<br>giro ${index + 1}, ore ${formatClock(timestamp)}?` +
+                      (index < athlete.laps.length - 1 ? `<div class="warn">I giri successivi di questo atleta verranno rinumerati.</div>` : ''),
+                confirmLabel: "Elimina passaggio",
+                onConfirm: () => {
+                    athlete.laps.splice(index, 1);
+                    selectedLapView = null;
+                    saveData();
+                    renderAll();
+                    showFeedback(`Passaggio del pettorale ${bib} annullato`, true);
+                }
+            });
+        }
+
+        function showFixLapModal(bib, timestamp) {
+            const found = findLap(bib, timestamp);
+            if (!found) return;
+            fixingLap = { bib, timestamp };
+            document.getElementById('fixLapInfo').innerHTML =
+                `Passaggio delle <b class="mono">${formatClock(timestamp)}</b> registrato su <b>${bib}</b> ${athleteNameHtml(found.athlete)} (giro ${found.index + 1}).`;
+            const input = document.getElementById('fixLapBib');
+            input.value = '';
+            document.getElementById('fixLapPreview').innerHTML = '';
+            bibInput.blur();
+            document.getElementById('fixLapModal').classList.add('active');
+            input.focus();
+        }
+
+        function hideFixLapModal() {
+            document.getElementById('fixLapModal').classList.remove('active');
+            fixingLap = null;
+            bibInput.focus();
+        }
+
+        function updateFixLapPreview() {
+            const val = document.getElementById('fixLapBib').value.trim();
+            document.getElementById('fixLapPreview').innerHTML = val ? athletePreviewHtml(parseInt(val)) : '';
+        }
+
+        function saveFixedLap(event) {
+            event.preventDefault();
+            if (!fixingLap) return;
+            const newBib = parseInt(document.getElementById('fixLapBib').value);
+            const preview = document.getElementById('fixLapPreview');
+            const target = athletesMap.get(newBib);
+            const found = findLap(fixingLap.bib, fixingLap.timestamp);
+
+            if (!found) { hideFixLapModal(); return; }
+            if (!target) { preview.innerHTML = `<span style="color: var(--danger);">Pettorale ${newBib || ''} non in StartList</span>`; return; }
+            if (newBib === fixingLap.bib) { hideFixLapModal(); return; }
+            if (fixingLap.timestamp < startTimestamp(target, fixingLap.timestamp)) {
+                preview.innerHTML = `<span style="color: var(--danger);">Il pettorale ${newBib} a quell'ora non era ancora partito</span>`;
+                return;
+            }
+
+            const [lap] = found.athlete.laps.splice(found.index, 1);
+            target.laps.push(lap);
+            target.laps.sort((a, b) => a.timestamp - b.timestamp);
+            const oldBib = fixingLap.bib;
+
+            selectedLapView = null;
+            saveData();
+            hideFixLapModal();
+            renderAll();
+            showFeedback(`Passaggio spostato da ${oldBib} a ${newBib}`, true);
+        }
+
+        // ---------- Start list editing ----------
+
+        function refreshCategoryOptions() {
+            const fisi = [...FISI_CATEGORIES.fondo, ...FISI_CATEGORIES.biathlon].map(c => c.name);
+            const options = [...new Set([...categoriesList, ...fisi])];
+            document.getElementById('categoryOptions').innerHTML = options.map(c => `<option value="${esc(c)}">`).join('');
+        }
+
+        function showAthleteModal(bib) {
+            editingBib = bib ?? null;
+            const athlete = editingBib !== null ? athletesMap.get(editingBib) : null;
+            refreshCategoryOptions();
+            document.getElementById('athleteModalTitle').innerText = athlete ? `Modifica Atleta ${athlete.pettorale}` : "Aggiungi Atleta in StartList";
+            document.getElementById('manDeleteBtn').classList.toggle('hidden', !athlete);
+            if (athlete) {
+                document.getElementById('manBib').value = athlete.pettorale;
+                document.getElementById('manYear').value = athlete.anno_nascita || '';
+                document.getElementById('manLast').value = athlete.cognome;
+                document.getElementById('manFirst').value = athlete.nome;
+                document.getElementById('manCat').value = athlete.categoria;
+                document.getElementById('manTime').value = athlete.ora_partenza;
+            } else {
+                // Keep category and start time from the previous entry for fast input
+                ['manBib', 'manYear', 'manLast', 'manFirst'].forEach(id => document.getElementById(id).value = '');
+                if (!document.getElementById('manCat').value && activeCategory) document.getElementById('manCat').value = activeCategory;
+            }
+            bibInput.blur();
+            document.getElementById('manualEntryModal').classList.add('active');
+            document.getElementById('manBib').focus();
+        }
+
+        function hideAthleteModal() {
+            document.getElementById('manualEntryModal').classList.remove('active');
+            document.getElementById('manFeedback').innerText = "";
+            editingBib = null;
+            bibInput.focus();
+        }
+
+        function saveManualAthlete(event) {
+            event.preventDefault();
+
+            const bib = parseInt(document.getElementById('manBib').value);
+            let last = document.getElementById('manLast').value.trim().toUpperCase();
+            let first = document.getElementById('manFirst').value.trim();
+            const cat = document.getElementById('manCat').value.trim();
+            const time = document.getElementById('manTime').value.trim();
+            const yearStr = document.getElementById('manYear').value;
+            const year = yearStr ? parseInt(yearStr) : 0;
+            const fbk = document.getElementById('manFeedback');
+
+            if (!last && !first) { last = "ATLETA"; }
+
+            const timeParts = time.split(':');
+            const safeTime = `${timeParts[0].padStart(2, '0')}:${timeParts[1]}:${timeParts[2] || '00'}`;
+
+            const isEdit = editingBib !== null;
+            if (isEdit && bib !== editingBib && athletesMap.has(bib)) {
+                fbk.style.color = 'var(--danger)';
+                fbk.innerText = `Il pettorale ${bib} è già assegnato`;
+                return;
+            }
+
+            let isUpdate = athletesMap.has(bib);
+            const sourceBib = isEdit ? editingBib : bib;
+            const existingLaps = athletesMap.has(sourceBib) ? athletesMap.get(sourceBib).laps : [];
+            if (isEdit && bib !== editingBib) athletesMap.delete(editingBib);
+
+            athletesMap.set(bib, {
+                pettorale: bib,
+                cognome: last,
+                nome: first,
+                anno_nascita: year,
+                ora_partenza: safeTime,
+                categoria: cat,
+                laps: existingLaps
+            });
+
+            saveData();
+            extractCategories();
+
+            if (isEdit) {
+                hideAthleteModal();
+                showFeedback(`Pettorale ${bib} aggiornato`, true);
+                return;
+            }
+
+            fbk.style.color = 'var(--success)';
+            fbk.innerText = isUpdate ? `Pettorale ${bib} aggiornato!` : `Pettorale ${bib} inserito!`;
+            fbk.style.opacity = 1;
+            setTimeout(() => fbk.style.opacity = 0, 2000);
+
+            document.getElementById('manBib').value = '';
+            document.getElementById('manLast').value = '';
+            document.getElementById('manFirst').value = '';
+            document.getElementById('manYear').value = '';
+            document.getElementById('manBib').focus();
+        }
+
+        function askDeleteAthlete() {
+            const bib = editingBib;
+            const athlete = athletesMap.get(bib);
+            if (!athlete) return;
+            hideAthleteModal();
+            showConfirmModal({
+                title: "Elimina atleta",
+                html: `Eliminare <b>${bib}</b> ${athleteNameHtml(athlete)} dalla start list?` +
+                      (athlete.laps.length ? `<div class="warn">Verranno eliminati anche i suoi ${athlete.laps.length} passaggi.</div>` : ''),
+                confirmLabel: "Elimina",
+                onConfirm: () => {
+                    athletesMap.delete(bib);
+                    saveData();
+                    extractCategories();
+                    showFeedback(`Pettorale ${bib} eliminato`, true);
+                }
+            });
+        }
+
+        // ---------- Import (JSON / PDF) ----------
+
+        async function handleImportFile(event) {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+            const btn = document.getElementById('importBtn');
+            try {
+                let data;
+                if (isPdf) {
+                    btn.disabled = true;
+                    showFeedback("Lettura PDF in corso...", true);
+                    data = parseStartListLines(await pdfToLines(await file.arrayBuffer()));
+                } else {
+                    data = JSON.parse(await file.text());
+                }
+                previewImport(data, file.name);
+            } catch (error) {
+                console.error(error);
+                if (error && error.isPdfjsLoad) {
+                    showFeedback("Per leggere il PDF serve la connessione (solo per l'import)", false);
+                } else {
+                    showFeedback(isPdf ? "Errore nella lettura del PDF" : "Errore nella lettura del file JSON", false);
+                }
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function previewImport(data, fileName) {
+            if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error("Formato non valido");
+
+            const imported = new Map();
+            const duplicates = [];
+            for (const [categoryName, athletes] of Object.entries(data)) {
+                if (!Array.isArray(athletes)) continue;
+                athletes.forEach(a => {
+                    const bib = parseInt(a.pettorale);
+                    if (isNaN(bib) || !/^\d{1,2}:\d{2}:\d{2}$/.test(a.ora_partenza || '')) return;
+                    if (imported.has(bib)) duplicates.push(bib);
+                    imported.set(bib, {
+                        pettorale: bib,
+                        cognome: a.cognome || '',
+                        nome: a.nome || '',
+                        anno_nascita: a.anno_nascita || 0,
+                        ora_partenza: a.ora_partenza.padStart(8, '0'),
+                        categoria: categoryName,
+                        laps: []
+                    });
+                });
+            }
+
+            if (imported.size === 0) {
+                showFeedback("Nessun atleta trovato nel file", false);
+                return;
+            }
+
+            const counts = {};
+            imported.forEach(a => counts[a.categoria] = (counts[a.categoria] || 0) + 1);
+            const lapsCount = allPassages().length;
+
+            let html = `<b>${esc(fileName)}</b>: ${imported.size} atleti in ${Object.keys(counts).length} categorie<ul>` +
+                Object.entries(counts).map(([c, n]) => `<li>${esc(c)}: ${n}</li>`).join('') + `</ul>`;
+            if (duplicates.length) html += `<div class="warn">Pettorali duplicati (tenuto l'ultimo): ${duplicates.join(', ')}</div>`;
+            if (athletesMap.size) html += `<div class="warn">Sostituisce la start list attuale (${athletesMap.size} atleti)` + (lapsCount ? ` e cancella ${lapsCount} passaggi registrati.` : '.') + `</div>`;
+            if (settings.globalDelaySec || Object.keys(settings.categoryDelaySec).length) html += `<div class="warn">I ritardi impostati verranno azzerati.</div>`;
+            html += `<div style="margin-top: 0.5rem;">Controlla nella Start List che i dati siano corretti.</div>`;
+
+            showConfirmModal({
+                title: "Importa StartList",
+                html,
+                confirmLabel: "Importa",
+                danger: false,
+                onConfirm: () => {
+                    athletesMap = imported;
+                    settings.globalDelaySec = 0;
+                    settings.categoryDelaySec = {};
+                    settings.followByCategory = {};
+                    settings.gapBaseByCategory = {};
+                    document.getElementById('globalDelay').value = formatDelay(0);
+                    activeCategory = null;
+                    saveData();
+                    saveSettings();
+                    extractCategories();
+                    switchView('startlist');
+                    showFeedback("StartList importata con successo!", true);
+                }
+            });
+        }
+
+        function loadPdfJs() {
+            if (!pdfjsPromise) {
+                pdfjsPromise = import(PDFJS_BASE + 'pdf.min.mjs').then(lib => {
+                    lib.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.mjs';
+                    return lib;
+                }).catch(err => {
+                    pdfjsPromise = null; // allow retry once back online
+                    err.isPdfjsLoad = true;
+                    throw err;
+                });
+            }
+            return pdfjsPromise;
+        }
+
+        // Rebuilds text lines from positioned PDF text items (same row = same baseline)
+        async function pdfToLines(buffer) {
+            const lib = await loadPdfJs();
+            const doc = await lib.getDocument({ data: new Uint8Array(buffer) }).promise;
+            const lines = [];
+            for (let p = 1; p <= doc.numPages; p++) {
+                const page = await doc.getPage(p);
+                const content = await page.getTextContent();
+                const rows = [];
+                for (const item of content.items) {
+                    if (!item.str || !item.str.trim()) continue;
+                    const x = item.transform[4], y = item.transform[5];
+                    let row = rows.find(r => Math.abs(r.y - y) < 2.5);
+                    if (!row) { row = { y, items: [] }; rows.push(row); }
+                    row.items.push({ x, width: item.width, str: item.str });
+                }
+                rows.sort((a, b) => b.y - a.y);
+                for (const row of rows) {
+                    row.items.sort((a, b) => a.x - b.x);
+                    let line = '';
+                    let lastEnd = null;
+                    for (const item of row.items) {
+                        if (lastEnd !== null && item.x - lastEnd > 1) line += ' ';
+                        line += item.str;
+                        lastEnd = item.x + item.width;
+                    }
+                    lines.push(line.replace(/\s+/g, ' ').trim());
+                }
+            }
+            return lines;
+        }
+
+        // Port of the Telegram bot parser (pdfToJson_chronometer.py) for FISI start lists
+        function parseStartListLines(lines) {
+            const reBib = /^\s*(\d{1,4})\s/;
+            const reName = /([A-ZÀ-ÖØ-Þ'’]{2,}(?:\s+[A-ZÀ-ÖØ-Þ'’]{2,})*)\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’]+)*)/;
+            const reYear = /\b(19[3-9]\d|20[0-3]\d)\b/;
+            const reTime = /(\d{1,2})[:.](\d{2})[':.’](\d{2})/;
+            const reCategory = /\b(MASCHIL|FEMMINIL|GIOVANI|SENIOR|ALLIEVI|RAGAZZI|CUCCIOLI|BABY|MASTER|ASPIRANTI|JUNIOR|UNDER)/i;
+
+            const result = {};
+            let currentCategory = "Categoria Generale";
+
+            for (const line of lines) {
+                if (!line) continue;
+                const bibMatch = line.match(reBib);
+
+                if (!bibMatch) {
+                    if (reCategory.test(line)) currentCategory = line;
+                    continue;
+                }
+
+                const nameMatch = line.match(reName);
+                if (!nameMatch) continue;
+                // Year and time are searched after the name to skip codes and points
+                const rest = line.slice(nameMatch.index + nameMatch[0].length);
+                const yearMatch = rest.match(reYear);
+                const timeMatch = rest.match(reTime);
+                if (!yearMatch || !timeMatch) continue;
+
+                const bib = parseInt(bibMatch[1]);
+                if (!result[currentCategory]) result[currentCategory] = [];
+                if (result[currentCategory].some(a => a.pettorale === bib)) continue;
+                result[currentCategory].push({
+                    pettorale: bib,
+                    cognome: nameMatch[1].trim(),
+                    nome: nameMatch[2].trim(),
+                    anno_nascita: parseInt(yearMatch[1]),
+                    ora_partenza: `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}:${timeMatch[3]}`
+                });
+            }
+            return result;
+        }
+
+        // ---------- Test mode ----------
+
+        function seasonEndYear(date = new Date()) {
+            // Seasons run July-June: 2026/27 uses 2027 as reference year
+            return date.getMonth() >= 6 ? date.getFullYear() + 1 : date.getFullYear();
+        }
+
+        function categoryFromYear(discipline, year) {
+            if (!year) return '';
+            const age = seasonEndYear() - year;
+            const cat = FISI_CATEGORIES[discipline].find(c => age <= c.maxAge);
+            return cat ? cat.name : '';
+        }
+
+        function categoryOptionsHtml(discipline, firstLabel) {
+            return `<option value="">${esc(firstLabel)}</option>` +
+                FISI_CATEGORIES[discipline].map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
+        }
+
+        function testRowHtml(row = {}) {
+            return `<div class="test-row">
+                <input class="t-bib mono" type="number" min="1" inputmode="numeric" placeholder="Pett." value="${esc(row.bib ?? '')}">
+                <input class="t-name" type="text" autocomplete="off" placeholder="COGNOME Nome" value="${esc(row.name ?? '')}" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addTestRow(true); }">
+                <input class="t-year mono" type="number" inputmode="numeric" placeholder="Anno" value="${esc(row.year ?? '')}">
+                <select class="t-sex"><option value="">M/F</option><option value="M">M</option><option value="F">F</option></select>
+                <select class="t-cat"></select>
+                <button type="button" class="icon-btn" onclick="this.parentElement.remove(); onTestRowsInput();" title="Rimuovi">✕</button>
+            </div>`;
+        }
+
+        function readTestRows() {
+            return Array.from(document.querySelectorAll('#testRows .test-row')).map(el => ({
+                bib: el.querySelector('.t-bib').value.trim(),
+                name: el.querySelector('.t-name').value.trim(),
+                year: el.querySelector('.t-year').value.trim(),
+                sex: el.querySelector('.t-sex').value,
+                cat: el.querySelector('.t-cat').value
+            }));
+        }
+
+        function readTestForm() {
+            return {
+                discipline: document.getElementById('testDiscipline').value,
+                defaultCat: document.getElementById('testDefaultCat').value,
+                start: document.getElementById('testStart').value.trim(),
+                interval: document.getElementById('testInterval').value,
+                firstBib: document.getElementById('testFirstBib').value,
+                order: document.getElementById('testOrder').value,
+                rows: readTestRows()
+            };
+        }
+
+        // Draft is kept so the same group can be reused for the next test session
+        function saveTestDraft() {
+            const draft = readTestForm();
+            delete draft.start;
+            localStorage.setItem(STORAGE_TEST_DRAFT, JSON.stringify(draft));
+            updateTestSummary();
+        }
+
+        function refreshTestCategoryOptions() {
+            const discipline = document.getElementById('testDiscipline').value;
+            const defaultSel = document.getElementById('testDefaultCat');
+            const keepDefault = defaultSel.value;
+            defaultSel.innerHTML = categoryOptionsHtml(discipline, '(nessuna)');
+            defaultSel.value = FISI_CATEGORIES[discipline].some(c => c.name === keepDefault) ? keepDefault : '';
+            document.querySelectorAll('#testRows .t-cat').forEach(sel => {
+                const keep = sel.value;
+                sel.innerHTML = categoryOptionsHtml(discipline, 'Auto');
+                sel.value = FISI_CATEGORIES[discipline].some(c => c.name === keep) ? keep : '';
+            });
+            onTestRowsInput();
+        }
+
+        function onTestRowsInput() {
+            // The "Auto" option shows the category derived from the birth year
+            const discipline = document.getElementById('testDiscipline').value;
+            document.querySelectorAll('#testRows .test-row').forEach(el => {
+                const auto = categoryFromYear(discipline, parseInt(el.querySelector('.t-year').value));
+                el.querySelector('.t-cat').options[0].text = auto ? `Auto: ${auto}` : 'Auto';
+            });
+            saveTestDraft();
+        }
+
+        function addTestRow(focus, row) {
+            const container = document.getElementById('testRows');
+            container.insertAdjacentHTML('beforeend', testRowHtml(row));
+            const el = container.lastElementChild;
+            const discipline = document.getElementById('testDiscipline').value;
+            el.querySelector('.t-cat').innerHTML = categoryOptionsHtml(discipline, 'Auto');
+            if (row) {
+                el.querySelector('.t-sex').value = row.sex || '';
+                el.querySelector('.t-cat').value = row.cat || '';
+            }
+            if (focus) {
+                el.querySelector('.t-name').focus();
+                onTestRowsInput();
+            }
+        }
+
+        function showTestModal() {
+            let draft = {};
+            try { draft = JSON.parse(localStorage.getItem(STORAGE_TEST_DRAFT)) || {}; } catch (e) { draft = {}; }
+            document.getElementById('testDiscipline').value = draft.discipline || 'fondo';
+            document.getElementById('testDefaultCat').innerHTML = categoryOptionsHtml(document.getElementById('testDiscipline').value, '(nessuna)');
+            document.getElementById('testDefaultCat').value = draft.defaultCat || '';
+            document.getElementById('testInterval').value = draft.interval ?? 30;
+            document.getElementById('testFirstBib').value = draft.firstBib || 1;
+            document.getElementById('testOrder').value = draft.order || 'list';
+            // Default first start: two minutes after the next full minute
+            const start = Math.ceil(officialNow() / 60000) * 60000 + 120000;
+            document.getElementById('testStart').value = formatClock(start);
+            document.getElementById('testAppend').checked = false;
+            const container = document.getElementById('testRows');
+            container.innerHTML = '';
+            (draft.rows && draft.rows.length ? draft.rows : [{}, {}, {}]).forEach(r => addTestRow(false, r));
+            onTestRowsInput();
+            bibInput.blur();
+            document.getElementById('testModal').classList.add('active');
+            updateTestSummary();
+        }
+
+        function hideTestModal() {
+            document.getElementById('testModal').classList.remove('active');
+            bibInput.focus();
+        }
+
+        function clearTestRows() {
+            document.getElementById('testRows').innerHTML = '';
+            addTestRow(true);
+        }
+
+        // "DE MARTIN Riccardo" -> leading uppercase words are the surname; otherwise first word
+        function splitName(full) {
+            const words = full.split(/\s+/).filter(Boolean);
+            if (!words.length) return { cognome: '', nome: '' };
+            let n = 0;
+            while (n < words.length && words[n] === words[n].toUpperCase() && /[A-ZÀ-Þ]/.test(words[n])) n++;
+            if (n === 0 || n === words.length) n = Math.min(1, words.length);
+            if (words.every(w => w === w.toUpperCase())) n = 1;
+            return { cognome: words.slice(0, n).join(' ').toUpperCase(), nome: words.slice(n).join(' ') };
+        }
+
+        function buildTestAthletes() {
+            const form = readTestForm();
+            const append = document.getElementById('testAppend').checked;
+            const startMatch = form.start.match(/^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/);
+            if (!startMatch) return { error: "Ora di prima partenza non valida (HH:MM:SS)" };
+            const interval = Math.max(0, parseInt(form.interval) || 0);
+            const rows = form.rows.filter(r => r.bib || r.name);
+            if (!rows.length) return { error: "Inserisci almeno un atleta (pettorale o nome)" };
+
+            const used = new Set(append ? athletesMap.keys() : []);
+            for (const r of rows) {
+                if (!r.bib) continue;
+                const bib = parseInt(r.bib);
+                if (used.has(bib)) return { error: `Pettorale ${bib} usato due volte` + (append && athletesMap.has(bib) ? ' (già in start list)' : '') };
+                used.add(bib);
+            }
+
+            let nextBib = Math.max(1, parseInt(form.firstBib) || 1);
+            let list = rows.map(r => {
+                let bib = parseInt(r.bib);
+                if (isNaN(bib)) {
+                    while (used.has(nextBib)) nextBib++;
+                    bib = nextBib;
+                    used.add(bib);
+                }
+                const year = parseInt(r.year) || 0;
+                const baseCat = r.cat || categoryFromYear(form.discipline, year) || form.defaultCat || 'TEST';
+                const { cognome, nome } = splitName(r.name);
+                return {
+                    pettorale: bib,
+                    cognome: cognome || `ATLETA ${bib}`,
+                    nome,
+                    anno_nascita: year,
+                    categoria: r.sex ? `${baseCat} ${r.sex}` : baseCat,
+                    catIndex: FISI_CATEGORIES[form.discipline].findIndex(c => c.name === baseCat),
+                    laps: []
+                };
+            });
+
+            if (form.order === 'random') {
+                for (let i = list.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [list[i], list[j]] = [list[j], list[i]];
+                }
+            } else if (form.order === 'category') {
+                const rank = a => a.catIndex === -1 ? Infinity : a.catIndex;
+                list = list.map((a, i) => ({ a, i })).sort((x, y) => rank(x.a) - rank(y.a) || x.a.categoria.localeCompare(y.a.categoria) || x.i - y.i).map(x => x.a);
+            }
+
+            const first = new Date();
+            first.setHours(+startMatch[1], +startMatch[2], +(startMatch[3] || 0), 0);
+            list.forEach((a, i) => {
+                a.ora_partenza = formatClock(first.getTime() + i * interval * 1000);
+                delete a.catIndex;
+            });
+            return { list, append, interval };
+        }
+
+        function updateTestSummary() {
+            const el = document.getElementById('testSummary');
+            if (!document.getElementById('testModal').classList.contains('active')) return;
+            const result = buildTestAthletes();
+            if (result.error) { el.innerText = result.error; el.style.color = 'var(--danger)'; return; }
+            const last = result.list[result.list.length - 1].ora_partenza;
+            el.style.color = '';
+            el.innerText = `${result.list.length} atleti · partenze ${result.list[0].ora_partenza}` + (result.interval ? ` → ${last} (ogni ${result.interval} s)` : ' in linea');
+        }
+
+        function generateTestStartList() {
+            const result = buildTestAthletes();
+            if (result.error) { updateTestSummary(); return; }
+            const apply = () => {
+                if (!result.append) {
+                    athletesMap = new Map();
+                    settings.globalDelaySec = 0;
+                    settings.categoryDelaySec = {};
+                    settings.followByCategory = {};
+                    settings.gapBaseByCategory = {};
+                    document.getElementById('globalDelay').value = formatDelay(0);
+                    activeCategory = null;
+                }
+                result.list.forEach(a => athletesMap.set(a.pettorale, a));
+                saveData();
+                saveSettings();
+                extractCategories();
+                switchView('startlist');
+                showFeedback(`Ordine creato: ${result.list.length} atleti dalle ${result.list[0].ora_partenza}`, true);
+            };
+            hideTestModal();
+            if (!result.append && athletesMap.size) {
+                const lapsCount = allPassages().length;
+                showConfirmModal({
+                    title: "Crea ordine di partenza",
+                    html: `Sostituisce la start list attuale (${athletesMap.size} atleti)` + (lapsCount ? ` e cancella ${lapsCount} passaggi registrati.` : '.') +
+                          `<div style="margin-top: 0.5rem;">Per tenerla, riapri la Modalità Test e spunta "Aggiungi alla start list attuale".</div>`,
+                    confirmLabel: "Sostituisci",
+                    onConfirm: apply
+                });
+            } else {
+                apply();
+            }
+        }
+
+        // ---------- Export ----------
 
         function exportCSV() {
             if (athletesMap.size === 0) { showFeedback("Nessun dato da esportare", false); return; }
@@ -500,7 +1495,7 @@
                 lapRanks[cat] = [];
                 let catAthletes = Array.from(athletesMap.values()).filter(a => a.categoria === cat);
                 for (let i = 0; i < globalMaxLap; i++) {
-                    let lapData = catAthletes.filter(a => a.laps && a.laps.length > i).map(a => ({ pettorale: a.pettorale, netTime: a.laps[i].netTime })).sort((a, b) => a.netTime - b.netTime);
+                    let lapData = catAthletes.filter(a => a.laps.length > i).map(a => ({ pettorale: a.pettorale, netTime: lapNet(a, i) })).sort((a, b) => a.netTime - b.netTime);
                     let ranksForThisLap = {};
                     lapData.forEach((data, index) => { ranksForThisLap[data.pettorale] = index + 1; });
                     lapRanks[cat].push(ranksForThisLap);
@@ -509,32 +1504,31 @@
 
             // Usiamo il punto e virgola come separatore per Excel Italiano
             let headers = ["Categoria", "Pettorale", "Cognome", "Nome", "Ora_Partenza"];
-            for (let i = 1; i <= globalMaxLap; i++) { 
+            for (let i = 1; i <= globalMaxLap; i++) {
                 headers.push(`Giro ${i}`);
                 headers.push(`Pos ${i}`);
             }
-            
+
             // Aggiungiamo il BOM (Byte Order Mark) per forzare Excel a leggere il file in UTF-8 senza corrompere i caratteri
-            let csvContent = "\uFEFF" + headers.join(";") + "\n";
+            let csvContent = "﻿" + headers.join(";") + "\n";
 
             let sortedAthletes = Array.from(athletesMap.values()).sort((a, b) => {
                 if (a.categoria === b.categoria) { return a.pettorale - b.pettorale; }
                 return a.categoria.localeCompare(b.categoria);
             });
 
+            const q = v => `"${String(v).replace(/"/g, '""')}"`;
             sortedAthletes.forEach(a => {
-                let row = [`"${a.categoria}"`, a.pettorale, `"${a.cognome}"`, `"${a.nome}"`, `"${a.ora_partenza}"`];
+                // Effective start time, delays included
+                let row = [q(a.categoria), a.pettorale, q(a.cognome), q(a.nome), q(formatClock(startTimestamp(a)))];
                 for (let i = 0; i < globalMaxLap; i++) {
-                    if (a.laps && a.laps.length > i) {
-                        const tNetto = formatNetTime(a.laps[i].netTime);
-                        const posizione = lapRanks[a.categoria][i][a.pettorale];
-                        
+                    if (a.laps.length > i) {
                         // Inseriamo il tempo e la posizione su due celle distinte
-                        row.push(`"${tNetto}"`); 
-                        row.push(posizione);
-                    } else { 
-                        row.push('""'); 
-                        row.push('""'); 
+                        row.push(q(formatNetTime(lapNet(a, i))));
+                        row.push(lapRanks[a.categoria][i][a.pettorale]);
+                    } else {
+                        row.push('""');
+                        row.push('""');
                     }
                 }
                 csvContent += row.join(";") + "\n";
@@ -555,59 +1549,151 @@
             showFeedback("Esportazione CSV completata", true);
         }
 
+        // ---------- UI state ----------
+
         function showFeedback(msg, isSuccess) {
+            clearTimeout(feedbackTimer);
             feedbackEl.innerText = msg;
             feedbackEl.className = isSuccess ? 'msg-ok' : 'msg-ko';
+            bibInput.classList.remove('flash-ok', 'flash-ko');
+            void bibInput.offsetWidth; // restart the flash animation
             bibInput.classList.add(isSuccess ? 'flash-ok' : 'flash-ko');
-            setTimeout(() => { feedbackEl.className = ''; bibInput.classList.remove('flash-ok', 'flash-ko'); }, 2000);
+            feedbackTimer = setTimeout(() => { feedbackEl.className = ''; bibInput.classList.remove('flash-ok', 'flash-ko'); }, 2500);
         }
 
-        function switchCategory(catName) { 
-            activeCategory = catName; 
+        function showConfirmModal({ title, html, confirmLabel, danger = true, onConfirm }) {
+            confirmAction = onConfirm;
+            document.getElementById('confirmTitle').innerText = title;
+            document.getElementById('confirmBody').innerHTML = html;
+            const btn = document.getElementById('confirmBtn');
+            btn.innerText = confirmLabel;
+            btn.className = `btn ${danger ? 'btn-danger' : 'btn-primary'}`;
+            bibInput.blur();
+            document.getElementById('confirmModal').classList.add('active');
+        }
+
+        function hideConfirmModal() {
+            document.getElementById('confirmModal').classList.remove('active');
+            confirmAction = null;
+            bibInput.focus();
+        }
+
+        function runConfirmAction() {
+            const action = confirmAction;
+            hideConfirmModal();
+            if (action) action();
+        }
+
+        function showResetModal() {
+            showConfirmModal({
+                title: "⚠️ Attenzione",
+                html: "Vuoi azzerare l'app per una nuova gara? Start list, passaggi, offset e ritardi verranno eliminati.",
+                confirmLabel: "Azzera Tutto",
+                onConfirm: executeReset
+            });
+        }
+
+        function executeReset() {
+            localStorage.removeItem(STORAGE_ATHLETES);
+            localStorage.removeItem(STORAGE_SETTINGS);
+            athletesMap.clear();
+            settings = defaultSettings();
+            document.getElementById('timeOffset').value = 0;
+            document.getElementById('globalDelay').value = formatDelay(0);
+            livePreviewEl.innerHTML = '';
+            selectedLapView = null;
+            extractCategories();
+            showFeedback("App pronta per una nuova gara", true);
+        }
+
+        function extractCategories() {
+            // Categories ordered by first start time, then name
+            const firstStart = new Map();
+            athletesMap.forEach(a => {
+                const t = a.ora_partenza;
+                if (!firstStart.has(a.categoria) || t < firstStart.get(a.categoria)) firstStart.set(a.categoria, t);
+            });
+            categoriesList = Array.from(firstStart.keys()).sort((a, b) =>
+                firstStart.get(a).localeCompare(firstStart.get(b)) || a.localeCompare(b));
+
+            selectedLapView = null; // Reset visuale giro
+
+            if (!activeCategory || !categoriesList.includes(activeCategory)) {
+                activeCategory = categoriesList[0] ?? null;
+            }
+            renderAll();
+        }
+
+        function switchView(view) {
+            activeView = view;
+            document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+            ['ranking', 'startlist', 'passages'].forEach(v => document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view));
+            renderAll();
+        }
+
+        function switchCategory(index) {
+            activeCategory = categoriesList[index];
             selectedLapView = null; // Resetta il giro quando si cambia categoria
-            renderTabs(); 
-            renderRanking(); 
+            renderAll();
         }
 
         function changeLapView(delta) {
             if (!activeCategory) return;
-            
+
             let categoryAthletes = Array.from(athletesMap.values()).filter(a => a.categoria === activeCategory);
             let maxLap = 0;
             categoryAthletes.forEach(a => { if (a.laps.length > maxLap) maxLap = a.laps.length; });
-            
+
             if (maxLap === 0) return;
-            
+
             if (selectedLapView === null) {
                 selectedLapView = maxLap;
             }
-            
+
             selectedLapView += delta;
-            
+
             // Limiti di scorrimento
             if (selectedLapView < 1) selectedLapView = 1;
             if (selectedLapView > maxLap) selectedLapView = maxLap;
-            
+
             renderRanking();
         }
 
-        function showResetModal() { bibInput.blur(); document.getElementById('resetModal').classList.add('active'); }
-        function hideResetModal() { document.getElementById('resetModal').classList.remove('active'); bibInput.focus(); }
+        function updateStartlistFilter() {
+            renderStartList();
+        }
 
-        function executeReset() {
-            localStorage.removeItem('coachTracker_athletes');
-            athletesMap.clear();
-            livePreviewEl.innerHTML = '';
-            selectedLapView = null;
-            extractCategories(); 
-            hideResetModal();
-            showFeedback("App pronta per una nuova gara", true);
+        // ---------- Rendering ----------
+
+        function renderAll() {
+            renderTabs();
+            renderLastEntry();
+            if (activeView === 'ranking') renderRanking();
+            else if (activeView === 'startlist') renderStartList();
+            else renderPassages();
         }
 
         function renderTabs() {
             const tabsContainer = document.getElementById('categoryTabs');
-            tabsContainer.innerHTML = categoriesList.map(cat => `<button onclick="switchCategory('${cat}')" class="tab ${activeCategory === cat ? 'active' : ''}">${cat}</button>`).join('');
+            tabsContainer.classList.toggle('hidden', activeView === 'passages' || categoriesList.length === 0);
+            tabsContainer.innerHTML = categoriesList.map((cat, i) => {
+                const delay = totalDelaySec(cat);
+                const badge = settings.categoryDelaySec[cat] ? ` <span style="opacity: 0.8;">⏱${formatDelay(delay)}</span>` : '';
+                return `<button onclick="switchCategory(${i})" class="tab ${activeCategory === cat ? 'active' : ''}">${esc(cat)}${badge}</button>`;
+            }).join('');
             document.getElementById('activeCatTitle').innerText = activeCategory || "Nessuna categoria";
+            const delay = activeCategory ? totalDelaySec(activeCategory) : 0;
+            document.getElementById('rankingDelayBadge').innerHTML = delay ? `<span class="delay-badge">Ritardo ${formatDelay(delay)}</span>` : '';
+        }
+
+        function renderLastEntry() {
+            const el = document.getElementById('lastEntry');
+            const last = allPassages()[0];
+            if (!last) { el.innerHTML = ''; return; }
+            const a = last.athlete;
+            el.innerHTML = `<span class="last-entry-text">Ultimo: <b class="mono">${a.pettorale}</b> <b>${esc(a.cognome)}</b> · G${last.lapNumber} · <span class="mono">${formatClock(last.timestamp)}</span></span>
+                <button class="btn btn-secondary btn-xs" onclick="showFixLapModal(${a.pettorale}, ${last.timestamp})" title="Correggi pettorale">✏️</button>
+                <button class="btn btn-ghost-danger btn-xs" onclick="askDeleteLap(${a.pettorale}, ${last.timestamp})" title="Annulla passaggio">↶</button>`;
         }
 
         function renderRanking() {
@@ -615,13 +1701,15 @@
             const lapDisplay = document.getElementById('currentLapDisplay');
             const prevBtn = document.getElementById('lapPrevBtn');
             const nextBtn = document.getElementById('lapNextBtn');
+            document.getElementById('refBadge').innerHTML = '';
+            document.getElementById('gapHeader').innerText = "Distacco";
 
-            if (!activeCategory) { 
-                tbody.innerHTML = '<tr><td colspan="6" class="text-center" style="padding: 2rem; color: var(--text-muted);">Nessuna categoria attiva</td></tr>'; 
+            if (!activeCategory) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-row">Nessuna categoria attiva</td></tr>';
                 lapDisplay.innerText = "-";
                 prevBtn.disabled = true;
                 nextBtn.disabled = true;
-                return; 
+                return;
             }
 
             let categoryAthletes = Array.from(athletesMap.values()).filter(a => a.categoria === activeCategory);
@@ -629,7 +1717,7 @@
             categoryAthletes.forEach(a => { if (a.laps.length > maxLap) maxLap = a.laps.length; });
 
             if (maxLap === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" class="text-center" style="padding: 2rem; color: var(--text-muted);">Nessun passaggio registrato.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-row">Nessun passaggio registrato.</td></tr>';
                 lapDisplay.innerText = "-";
                 prevBtn.disabled = true;
                 nextBtn.disabled = true;
@@ -649,10 +1737,10 @@
             let rankedAthletes = [];
             categoryAthletes.forEach(a => {
                 if (a.laps.length >= selectedLapView) {
-                    rankedAthletes.push({ 
-                        ...a, 
-                        currentNet: a.laps[selectedLapView - 1].netTime, 
-                        prevNet: selectedLapView > 1 ? a.laps[selectedLapView - 2].netTime : null 
+                    rankedAthletes.push({
+                        ...a,
+                        currentNet: lapNet(a, selectedLapView - 1),
+                        prevNet: selectedLapView > 1 ? lapNet(a, selectedLapView - 2) : null
                     });
                 }
             });
@@ -660,35 +1748,212 @@
             rankedAthletes.sort((a, b) => a.currentNet - b.currentNet);
             const leaderNet = rankedAthletes[0].currentNet;
             let prevLeaderNet = null;
-            if (selectedLapView > 1) { 
-                prevLeaderNet = Math.min(...rankedAthletes.map(a => a.prevNet)); 
+            if (selectedLapView > 1) {
+                prevLeaderNet = Math.min(...rankedAthletes.map(a => a.prevNet));
+            }
+
+            // Followed athletes (max MAX_FOLLOWED) are highlighted; gaps are measured from the chosen base, else from the leader
+            const followed = settings.followByCategory[activeCategory] || [];
+            const baseBib = settings.gapBaseByCategory[activeCategory];
+            const baseEntry = baseBib !== undefined ? rankedAthletes.find(a => a.pettorale === baseBib) : null;
+            const baseNet = baseEntry ? baseEntry.currentNet : leaderNet;
+            const prevBaseNet = baseEntry ? baseEntry.prevNet : prevLeaderNet;
+            const onlyFollowed = settings.onlyFollowed && followed.length > 0;
+
+            document.getElementById('gapHeader').innerText = baseEntry ? `vs ${baseBib}` : "Distacco";
+            if (followed.length) {
+                const chips = followed.map(bib => {
+                    const athlete = athletesMap.get(bib);
+                    const present = rankedAthletes.some(a => a.pettorale === bib);
+                    return `<button class="ref-chip ${bib === baseBib ? 'base' : ''} ${present ? '' : 'absent'}" onclick="setGapBase(${bib})" title="Misura i distacchi da questo atleta">⭐ ${bib} ${esc(athlete ? athlete.cognome : '')}</button>`;
+                }).join('');
+                document.getElementById('refBadge').innerHTML = `<div class="ref-bar">
+                    <span class="subtitle">Distacchi da:</span>
+                    <button class="ref-chip ${baseEntry ? '' : 'base'}" onclick="setGapBase(null)">1°</button>${chips}
+                    <button class="ref-chip toggle ${onlyFollowed ? 'base' : ''}" onclick="toggleOnlyFollowed()">${onlyFollowed ? 'Mostra tutti' : 'Solo seguiti'}</button>
+                </div>`;
+            } else {
+                document.getElementById('refBadge').innerHTML = `<span class="ranking-hint">Tocca un atleta per seguirlo (max ${MAX_FOLLOWED})</span>`;
             }
 
             tbody.innerHTML = rankedAthletes.map((a, index) => {
-                const gapToLeader = a.currentNet - leaderNet;
+                const isFollowed = followed.includes(a.pettorale);
+                // In "solo seguiti" the leader stays visible as a reference point
+                if (onlyFollowed && !isFollowed && index !== 0) return '';
+                const gap = a.currentNet - baseNet;
+                const isBase = baseEntry && a.pettorale === baseBib;
                 let trendHtml = `<span class="trend-flat">-</span>`;
-                
-                if (selectedLapView > 1 && a.prevNet !== null && prevLeaderNet !== null) {
-                    const prevGapToLeader = a.prevNet - prevLeaderNet;
-                    const gapDifference = gapToLeader - prevGapToLeader; 
-                    if (gapDifference < -500) { trendHtml = `<span class="trend-up">${svgUp} ${formatTimeGap(gapDifference)}</span>`; } 
-                    else if (gapDifference > 500) { trendHtml = `<span class="trend-down">${svgDown} ${formatTimeGap(gapDifference)}</span>`; } 
+
+                if (selectedLapView > 1 && a.prevNet !== null && prevBaseNet !== null) {
+                    const prevGap = a.prevNet - prevBaseNet;
+                    const gapDifference = gap - prevGap;
+                    if (isBase) { trendHtml = `<span class="trend-flat">RIF</span>`; }
+                    else if (gapDifference < -500) { trendHtml = `<span class="trend-up">${svgUp} ${formatTimeGap(gapDifference)}</span>`; }
+                    else if (gapDifference > 500) { trendHtml = `<span class="trend-down">${svgDown} ${formatTimeGap(gapDifference)}</span>`; }
                     else { trendHtml = `<span class="trend-flat">=</span>`; }
                 }
 
-                const isLeader = index === 0;
-                const rowClass = isLeader ? 'row-leader' : '';
+                const gapText = isBase ? 'RIF' : formatTimeGap(gap);
+                const rowClass = [index === 0 ? 'row-leader' : '', isFollowed ? 'row-ref' : ''].join(' ');
                 return `
-                    <tr class="${rowClass}">
+                    <tr class="${rowClass}" onclick="toggleFollow(${a.pettorale})">
                         <td class="text-center pos">${index + 1}</td>
-                        <td class="text-center"><span class="bib-badge mono">${a.pettorale}</span></td>
+                        <td class="text-center hide-sm"><span class="bib-badge mono">${a.pettorale}</span></td>
                         <td>
-                            <span class="name-last">${a.cognome}</span> <span class="name-first">${a.nome}</span>
-                            <span class="start-time">Partenza: ${a.ora_partenza}</span>
+                            <span class="bib-badge mono show-sm">${a.pettorale}</span>${isFollowed ? '⭐ ' : ''}${athleteNameHtml(a)}
+                            <span class="start-time">Partenza: ${formatClock(startTimestamp(a))}</span>
                         </td>
-                        <td class="text-right mono time-net">${formatNetTime(a.currentNet)}</td>
-                        <td class="text-right mono gap">${formatTimeGap(gapToLeader)}</td>
+                        <td class="text-right mono time-net">${formatNetTime(a.currentNet)}<span class="gap-sm show-sm">${gapText}</span></td>
+                        <td class="text-right mono gap hide-sm">${gapText}</td>
                         <td class="mono">${trendHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function toggleFollow(bib) {
+            if (!activeCategory) return;
+            const list = settings.followByCategory[activeCategory] || [];
+            if (list.includes(bib)) {
+                settings.followByCategory[activeCategory] = list.filter(b => b !== bib);
+                if (settings.gapBaseByCategory[activeCategory] === bib) delete settings.gapBaseByCategory[activeCategory];
+                showFeedback(`Pettorale ${bib} non più seguito`, true);
+            } else if (list.length >= MAX_FOLLOWED) {
+                showFeedback(`Massimo ${MAX_FOLLOWED} atleti seguiti: togline uno`, false);
+                return;
+            } else {
+                settings.followByCategory[activeCategory] = [...list, bib];
+                showFeedback(`Pettorale ${bib} seguito`, true);
+            }
+            saveSettings();
+            renderRanking();
+        }
+
+        function setGapBase(bib) {
+            if (!activeCategory) return;
+            if (bib === null || settings.gapBaseByCategory[activeCategory] === bib) delete settings.gapBaseByCategory[activeCategory];
+            else settings.gapBaseByCategory[activeCategory] = bib;
+            saveSettings();
+            renderRanking();
+        }
+
+        function toggleOnlyFollowed() {
+            settings.onlyFollowed = !settings.onlyFollowed;
+            saveSettings();
+            renderRanking();
+        }
+
+        function formatCountdown(ms) {
+            const total = Math.ceil(ms / 1000);
+            const h = Math.floor(total / 3600);
+            const m = Math.floor((total % 3600) / 60);
+            const s = total % 60;
+            return '-' + (h ? `${h}:${String(m).padStart(2, '0')}` : `${m}`) + `:${String(s).padStart(2, '0')}`;
+        }
+
+        // Next start times across all categories, grouped by time (mass starts collapse in one row)
+        function renderUpcoming() {
+            const panel = document.getElementById('upcomingPanel');
+            const now = officialNow();
+            const groups = new Map();
+            athletesMap.forEach(a => {
+                const ts = startTimestamp(a, now);
+                if (ts <= now) return;
+                if (!groups.has(ts)) groups.set(ts, []);
+                groups.get(ts).push(a);
+            });
+            const next = Array.from(groups.entries()).sort((x, y) => x[0] - y[0]).slice(0, 4);
+            if (next.length === 0) { panel.classList.add('hidden'); return; }
+
+            panel.classList.remove('hidden');
+            panel.innerHTML = `<h3>Prossime partenze</h3>` + next.map(([ts, list]) => {
+                list.sort((a, b) => a.pettorale - b.pettorale);
+                const cats = [...new Set(list.map(a => a.categoria))];
+                const names = list.length > 4
+                    ? `${list.length} atleti <small>(${list[0].pettorale}–${list[list.length - 1].pettorale})</small>`
+                    : list.map(a => `<b class="mono">${a.pettorale}</b> ${esc(a.cognome)}`).join(', ');
+                return `<div class="upcoming-row ${ts - now <= 30000 ? 'soon' : ''}">
+                    <span class="countdown mono">${formatCountdown(ts - now)}</span>
+                    <span class="mono subtitle">${formatClock(ts)}</span>
+                    <span class="upcoming-names">${names}<br><small>${cats.map(esc).join(', ')}</small></span>
+                </div>`;
+            }).join('');
+        }
+
+        function renderStartList() {
+            const tbody = document.getElementById('startlistTableBody');
+            const title = document.getElementById('startlistTitle');
+            const delayInput = document.getElementById('categoryDelay');
+            const filter = document.getElementById('startlistSearch').value.trim().toLowerCase();
+            renderUpcoming();
+
+            if (athletesMap.size === 0) {
+                title.innerText = "Start List";
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-row">Nessun atleta: importa un PDF/JSON o usa Setup Manuale.</td></tr>';
+                return;
+            }
+
+            delayInput.value = formatDelay(settings.categoryDelaySec[activeCategory] || 0);
+            delayInput.disabled = !!filter;
+
+            // A search spans every category
+            let list = Array.from(athletesMap.values());
+            if (filter) {
+                list = list.filter(a => String(a.pettorale).startsWith(filter) || `${a.cognome} ${a.nome}`.toLowerCase().includes(filter));
+                title.innerText = `Ricerca: ${list.length} risultati`;
+            } else {
+                list = list.filter(a => a.categoria === activeCategory);
+                title.innerText = `${activeCategory} (${list.length})`;
+            }
+            list.sort((a, b) => a.ora_partenza.localeCompare(b.ora_partenza) || a.pettorale - b.pettorale);
+
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-row">Nessun atleta trovato.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = list.map(a => {
+                const delay = totalDelaySec(a.categoria);
+                const startHtml = delay
+                    ? `<span class="old-time">${esc(a.ora_partenza)}</span>${formatClock(startTimestamp(a))}`
+                    : esc(a.ora_partenza);
+                const catHtml = filter ? `<span class="start-time">${esc(a.categoria)}</span>` : '';
+                return `
+                    <tr>
+                        <td class="text-center"><span class="bib-badge mono">${a.pettorale}</span></td>
+                        <td>${athleteNameHtml(a)}${catHtml}</td>
+                        <td class="text-center mono hide-sm">${a.anno_nascita || '-'}</td>
+                        <td class="text-right mono">${startHtml}</td>
+                        <td class="text-center mono">${a.laps.length || '-'}</td>
+                        <td class="row-actions"><button class="icon-btn" onclick="showAthleteModal(${a.pettorale})" title="Modifica">✏️</button></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderPassages() {
+            const tbody = document.getElementById('passagesTableBody');
+            const passages = allPassages();
+            document.getElementById('passagesCount').innerText = passages.length ? `${passages.length} totali, più recenti in alto` : '';
+
+            if (passages.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-row">Nessun passaggio registrato.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = passages.map(p => {
+                const a = p.athlete;
+                return `
+                    <tr>
+                        <td class="mono">${formatClock(p.timestamp)}</td>
+                        <td class="text-center"><span class="bib-badge mono">${a.pettorale}</span></td>
+                        <td>${athleteNameHtml(a)}<span class="start-time">${esc(a.categoria)}</span></td>
+                        <td class="text-center mono">${p.lapNumber}</td>
+                        <td class="text-right mono hide-sm">${formatNetTime(lapNet(a, p.lapNumber - 1))}</td>
+                        <td class="row-actions">
+                            <button class="icon-btn" onclick="showFixLapModal(${a.pettorale}, ${p.timestamp})" title="Correggi pettorale">✏️</button>
+                            <button class="icon-btn" style="color: var(--danger);" onclick="askDeleteLap(${a.pettorale}, ${p.timestamp})" title="Elimina passaggio">🗑</button>
+                        </td>
                     </tr>
                 `;
             }).join('');
